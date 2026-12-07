@@ -1,0 +1,3524 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕵️‍♂️ 蛇仔動向觀察局 — 蛇王 vs 正經雙色追蹤</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (xlsx) 多工作表 Excel 匯出（離線自動降級 UTF-8 BOM CSV） -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang HK"', '"Noto Sans TC"', '"Microsoft JhengHei"', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#F5F3EC',
+                        card: '#FFFFFF',
+                        line: '#E5E0D5',
+                        ink: '#111111',
+                        charcoal: '#333333',
+                        slack: { DEFAULT: '#E11D48', light: '#FFF1F2', border: '#FDA4AF', dark: '#9F1239' },
+                        work:  { DEFAULT: '#2563EB', light: '#EFF6FF', border: '#93C5FD', dark: '#1E40AF' },
+                        amberx:{ DEFAULT: '#D97706', bright: '#F59E0B', light: '#FEF3C7', border: '#FCD34D', dark: '#92400E' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F5F3EC;
+            color: #111111;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        /* 精緻玩味 Bento 卡片 */
+        .bento-card {
+            background-color: #FFFFFF;
+            border: 1.5px solid #E5E0D5;
+            border-radius: 18px;
+            box-shadow: 0 4px 14px rgba(17, 17, 17, 0.05);
+        }
+
+        /* 鍵帽式立體按壓手感 */
+        .keycap-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+            box-shadow: 0 3px 0 rgba(17, 17, 17, 0.18);
+        }
+        .keycap-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(17, 17, 17, 0.22); }
+        .keycap-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(17, 17, 17, 0.18); }
+
+        .keycap-slack { box-shadow: 0 3px 0 #9F1239; }
+        .keycap-slack:hover { box-shadow: 0 4px 0 #9F1239; }
+        .keycap-slack:active { box-shadow: 0 1px 0 #9F1239; }
+
+        .keycap-work { box-shadow: 0 3px 0 #1E40AF; }
+        .keycap-work:hover { box-shadow: 0 4px 0 #1E40AF; }
+        .keycap-work:active { box-shadow: 0 1px 0 #1E40AF; }
+
+        .keycap-amber { box-shadow: 0 3px 0 #B45309; }
+        .keycap-amber:hover { box-shadow: 0 4px 0 #B45309; }
+        .keycap-amber:active { box-shadow: 0 1px 0 #B45309; }
+
+        .keycap-dark { box-shadow: 0 3px 0 #000000; }
+        .keycap-dark:hover { box-shadow: 0 4px 0 #000000; }
+        .keycap-dark:active { box-shadow: 0 1px 0 #000000; }
+
+        /* 輸入框 */
+        .bento-input {
+            background-color: #FFFFFF;
+            border: 1.5px solid #D6D0C4;
+            border-radius: 12px;
+            color: #111111;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .bento-input:focus {
+            outline: none;
+            border-color: #111111;
+            box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+        }
+
+        /* ==================== 待命雷達動態效果 ==================== */
+        @keyframes radar-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .radar-sweep {
+            transform-origin: 36px 36px;
+            animation: radar-spin 3s linear infinite;
+        }
+        @keyframes radar-pulse-ring {
+            0% { r: 7; opacity: 0.75; }
+            100% { r: 30; opacity: 0; }
+        }
+        .radar-ring-anim { animation: radar-pulse-ring 2.2s ease-out infinite; }
+        @keyframes blip-blink {
+            0%, 40%, 100% { opacity: 0.15; }
+            55%, 70% { opacity: 1; }
+        }
+        .radar-blip { animation: blip-blink 3s ease-in-out infinite; }
+        @keyframes snake-peek {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-2.5px) rotate(-3deg); }
+        }
+        .snake-peek-anim { animation: snake-peek 2.4s ease-in-out infinite; }
+        @keyframes snake-blink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.1); }
+        }
+        .snake-eye { transform-origin: center; animation: snake-blink 3.6s ease-in-out infinite; }
+        @keyframes scan-line-move {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(300%); }
+        }
+        .scan-line-bar { animation: scan-line-move 2.6s ease-in-out infinite; }
+        @keyframes colon-blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.25; }
+        }
+        .colon-blink { animation: colon-blink 1s step-end infinite; }
+
+        /* ==================== 計時追蹤動態效果（紅/藍雙主題） ==================== */
+        @keyframes glow-slack {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.2), 0 8px 24px rgba(225, 29, 72, 0.14); }
+            50% { box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.32), 0 12px 28px rgba(225, 29, 72, 0.22); }
+        }
+        .active-glow-slack { animation: glow-slack 1.8s ease-in-out infinite; border-color: #E11D48 !important; }
+
+        @keyframes glow-work {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2), 0 8px 24px rgba(37, 99, 235, 0.14); }
+            50% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.32), 0 12px 28px rgba(37, 99, 235, 0.22); }
+        }
+        .active-glow-work { animation: glow-work 1.8s ease-in-out infinite; border-color: #2563EB !important; }
+
+        @keyframes stripe-flow {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+        .animated-stripes {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.26) 0px,
+                rgba(255, 255, 255, 0.26) 10px,
+                transparent 10px,
+                transparent 20px
+            );
+            background-size: 40px 40px;
+            animation: stripe-flow 1.1s linear infinite;
+        }
+        .live-stripes-slack {
+            background-image: repeating-linear-gradient(-45deg, rgba(225,29,72,0.08) 0px, rgba(225,29,72,0.08) 10px, transparent 10px, transparent 20px);
+            background-size: 40px 40px;
+            animation: stripe-flow 1.5s linear infinite;
+        }
+        .live-stripes-work {
+            background-image: repeating-linear-gradient(-45deg, rgba(37,99,235,0.08) 0px, rgba(37,99,235,0.08) 10px, transparent 10px, transparent 20px);
+            background-size: 40px 40px;
+            animation: stripe-flow 1.5s linear infinite;
+        }
+
+        @keyframes eq-bounce {
+            0%, 100% { height: 5px; }
+            50% { height: 18px; }
+        }
+        .eq-bar { width: 3px; border-radius: 99px; background-color: #FFFFFF; }
+        .eq-bar-1 { animation: eq-bounce 0.7s ease-in-out infinite 0.0s; }
+        .eq-bar-2 { animation: eq-bounce 0.6s ease-in-out infinite 0.15s; }
+        .eq-bar-3 { animation: eq-bounce 0.8s ease-in-out infinite 0.3s; }
+        .eq-bar-4 { animation: eq-bounce 0.65s ease-in-out infinite 0.1s; }
+        .eq-bar-5 { animation: eq-bounce 0.75s ease-in-out infinite 0.25s; }
+
+        @keyframes sonar-ping {
+            0% { transform: scale(1); opacity: 0.9; }
+            80%, 100% { transform: scale(2.4); opacity: 0; }
+        }
+        .sonar-ping { animation: sonar-ping 1.3s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+        /* 幼細捲軸 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CFC8BA; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A8A090; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased text-ink selection:bg-amberx-light selection:text-ink">
+
+    <!-- 全域 Toast 通知 -->
+    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== 1. 頂部品牌導覽列 + 同事切換列 ==================== -->
+    <header class="bg-card/95 backdrop-blur-md border-b-[1.5px] border-line sticky top-0 z-30 shadow-sm">
+        <!-- 第一層：品牌與工具列 -->
+        <div class="max-w-[1460px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <!-- 左側：原創可愛戴偵探帽小蛇仔 SVG 徽章 + 標題 -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="w-11 h-11 rounded-2xl bg-amberx-light border-[1.5px] border-amberx-border flex items-center justify-center shadow-sm shrink-0">
+                    <svg viewBox="0 0 44 44" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M13 33 C11 26, 14 19, 22 19 C30 19, 32 25, 30 31 C29 34, 24 35, 19 35 C15 35, 13.5 34, 13 33 Z" fill="#10B981" stroke="#111111" stroke-width="2"/>
+                        <ellipse cx="22" cy="29.5" rx="5.5" ry="3.5" fill="#D1FAE5"/>
+                        <circle cx="18.5" cy="23.5" r="2.2" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+                        <circle cx="19" cy="23.5" r="1" fill="#111111"/>
+                        <circle cx="25.5" cy="23.5" r="2.2" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+                        <circle cx="26" cy="23.5" r="1" fill="#111111"/>
+                        <path d="M22 27.5 L22 30.5 M22 30.5 L20.5 32 M22 30.5 L23.5 32" stroke="#E11D48" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M11 16 C14 9, 30 9, 33 16 Z" fill="#92400E" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+                        <ellipse cx="22" cy="16.5" rx="13.5" ry="2.8" fill="#F59E0B" stroke="#111111" stroke-width="1.6"/>
+                        <circle cx="33.5" cy="28" r="3.5" fill="#EFF6FF" stroke="#111111" stroke-width="1.6"/>
+                        <line x1="36" y1="30.5" x2="39" y2="33.5" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-black tracking-tight text-ink leading-none">蛇仔動向觀察局</h1>
+                    <p class="text-[11px] font-bold text-charcoal mt-1">
+                        <span class="text-slack">🐍 蛇王</span> vs <span class="text-work">💼 正經工作</span> · 雙色精準記錄
+                    </p>
+                </div>
+            </div>
+
+            <!-- 右側工具列 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 上班時間設定膠囊 -->
+                <button onclick="openWorkHoursModal()"
+                    class="keycap-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-canvas border-[1.5px] border-line text-ink hover:bg-amberx-light/70 cursor-pointer flex items-center gap-1.5 tabular-nums">
+                    <span>🕘</span>
+                    <span id="work-hours-pill-text">上班 09:00–17:45 (8h45m)</span>
+                    <span class="text-amberx-dark">✎</span>
+                </button>
+
+                <!-- 日期切換器 -->
+                <div class="flex items-center bg-canvas border-[1.5px] border-line rounded-xl p-0.5">
+                    <button onclick="shiftDate(-1)" title="前一日"
+                        class="px-2 py-1 text-xs font-extrabold text-charcoal hover:text-ink hover:bg-card rounded-lg transition cursor-pointer">&lt;</button>
+                    <input type="date" id="global-date-picker" onchange="handleDateChange()"
+                        class="bg-transparent px-1.5 py-0.5 text-xs font-extrabold text-ink focus:outline-none cursor-pointer tabular-nums">
+                    <button onclick="shiftDate(1)" title="後一日"
+                        class="px-2 py-1 text-xs font-extrabold text-charcoal hover:text-ink hover:bg-card rounded-lg transition cursor-pointer">&gt;</button>
+                    <button onclick="setDateToday()"
+                        class="ml-0.5 px-2.5 py-1 text-xs font-extrabold bg-card hover:bg-ink hover:text-white text-ink rounded-lg border border-line transition cursor-pointer">
+                        今天
+                    </button>
+                </div>
+
+                <button onclick="loadDemoData()"
+                    class="keycap-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-card border-[1.5px] border-line text-ink hover:bg-canvas cursor-pointer">
+                    🎭 示範數據
+                </button>
+
+                <button onclick="openPngStudioModal()"
+                    class="keycap-btn keycap-amber px-3.5 py-1.5 rounded-xl text-xs font-black bg-amberx-light border-[1.5px] border-amberx-border text-amberx-dark hover:bg-amber-200 cursor-pointer">
+                    📸 蛇王戰績圖
+                </button>
+
+                <button onclick="openExcelModal()"
+                    class="keycap-btn keycap-dark px-3.5 py-1.5 rounded-xl text-xs font-black bg-ink text-white border-[1.5px] border-ink hover:bg-slate-800 cursor-pointer">
+                    📊 匯出 Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- 第二層：同事切換列 + 動態 5 級稱號 -->
+        <div class="border-t border-line bg-canvas/70">
+            <div class="max-w-[1460px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 overflow-x-auto max-w-full py-0.5">
+                    <div id="colleague-tabs-bar" class="flex items-center gap-2"></div>
+                    <button onclick="openColleagueModal(true)"
+                        class="px-3 py-1.5 rounded-full text-xs font-extrabold border-[1.5px] border-dashed border-stone-400 text-charcoal hover:text-ink hover:border-ink hover:bg-card transition cursor-pointer shrink-0">
+                        ＋ 新增同事
+                    </button>
+                    <button onclick="openColleagueModal(false)"
+                        class="px-2.5 py-1.5 rounded-full text-xs font-extrabold bg-card border-[1.5px] border-line text-charcoal hover:text-ink hover:border-ink transition cursor-pointer shrink-0">
+                        ⚙️ 管理
+                    </button>
+                </div>
+
+                <!-- 動態 5 級稱號徽章 -->
+                <div id="header-rank-capsule"
+                    class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black bg-amberx-light text-amberx-dark border-[1.5px] border-amberx-border shrink-0">
+                </div>
+            </div>
+        </div>
+
+        <!-- 手機版頂部導覽分頁 (< 1024px) -->
+        <div class="lg:hidden border-t border-line bg-card px-3 py-2">
+            <div class="grid grid-cols-4 gap-1 bg-canvas p-1 rounded-xl border border-line">
+                <button onclick="setMobileTab('console')" data-mtab="console" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">⏱️ 開錶</button>
+                <button onclick="setMobileTab('timeline')" data-mtab="timeline" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">🧱 時間軸</button>
+                <button onclick="setMobileTab('analytics')" data-mtab="analytics" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">📊 統計</button>
+                <button onclick="setMobileTab('compare')" data-mtab="compare" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">👥 對比</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 2. 主內容區（桌面雙欄 Bento：左 420px + 右彈性寬度） ==================== -->
+    <main class="flex-1 max-w-[1460px] w-full mx-auto px-3 sm:px-5 py-5">
+        <div class="flex flex-col lg:flex-row gap-5 items-start">
+
+            <!-- 左欄 (420px)：核心計時區 -->
+            <aside id="panel-console" class="w-full lg:w-[420px] lg:shrink-0 space-y-4">
+
+                <!-- 狀態 A：待命觀察中 -->
+                <section id="console-idle" class="bento-card overflow-hidden">
+                    <!-- 動態雷達視覺區 -->
+                    <div class="relative bg-[#161B22] text-white p-4 overflow-hidden">
+                        <div class="flex items-center gap-3.5 relative z-10">
+                            <!-- 旋轉雷達掃描 SVG -->
+                            <div class="w-[72px] h-[72px] shrink-0 relative">
+                                <svg viewBox="0 0 72 72" class="w-full h-full">
+                                    <circle cx="36" cy="36" r="32" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+                                    <circle cx="36" cy="36" r="22" fill="none" stroke="#30363D" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <circle cx="36" cy="36" r="12" fill="none" stroke="#30363D" stroke-width="1"/>
+                                    <line x1="36" y1="4" x2="36" y2="68" stroke="#21262D" stroke-width="1"/>
+                                    <line x1="4" y1="36" x2="68" y2="36" stroke="#21262D" stroke-width="1"/>
+                                    <circle cx="36" cy="36" r="7" fill="none" stroke="#F59E0B" stroke-width="1.5" class="radar-ring-anim"/>
+                                    <g class="radar-sweep">
+                                        <path d="M36 36 L36 6 A30 30 0 0 1 62 21 Z" fill="rgba(245, 158, 11, 0.35)"/>
+                                        <line x1="36" y1="36" x2="36" y2="6" stroke="#FCD34D" stroke-width="2" stroke-linecap="round"/>
+                                    </g>
+                                    <circle cx="50" cy="24" r="2.8" fill="#E11D48" class="radar-blip"/>
+                                    <circle cx="24" cy="48" r="2.2" fill="#2563EB" class="radar-blip"/>
+                                    <circle cx="36" cy="36" r="3" fill="#F59E0B"/>
+                                </svg>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <!-- 探頭眨眼小蛇仔 SVG -->
+                                    <svg viewBox="0 0 28 24" class="w-6 h-5 snake-peek-anim shrink-0" fill="none">
+                                        <path d="M4 22 C4 12, 8 6, 14 6 C20 6, 24 12, 24 22 Z" fill="#10B981" stroke="#FFFFFF" stroke-width="1.4"/>
+                                        <circle cx="10.5" cy="13" r="2.1" fill="#FFFFFF" class="snake-eye"/>
+                                        <circle cx="11" cy="13" r="1" fill="#111111" class="snake-eye"/>
+                                        <circle cx="17.5" cy="13" r="2.1" fill="#FFFFFF" class="snake-eye"/>
+                                        <circle cx="18" cy="13" r="1" fill="#111111" class="snake-eye"/>
+                                        <path d="M14 17 L14 20 M14 20 L12.5 21.5 M14 20 L15.5 21.5" stroke="#FB7185" stroke-width="1.4" stroke-linecap="round"/>
+                                    </svg>
+                                    <span class="text-xs font-black text-amber-300 tracking-wide truncate">📡 雷達待命觀察中 · 隨時鎖定蛇蹤</span>
+                                </div>
+                                <div class="text-[11px] font-bold text-slate-300 mt-0.5 truncate">
+                                    監察目標：<strong id="idle-target-name" class="text-white">蛇王1號仔</strong>
+                                </div>
+                                <div id="live-clock-digital" class="font-mono tabular-nums text-2xl font-black text-white tracking-wider mt-1">
+                                    00<span class="colon-blink">:</span>00<span class="colon-blink">:</span>00
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-800 overflow-hidden">
+                            <div class="scan-line-bar w-1/3 h-full bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
+                        </div>
+                    </div>
+
+                    <!-- 兩大顏色分區：🐍 蛇王動向（紅） vs 💼 正經工作（藍） -->
+                    <div class="p-4 space-y-4">
+                        <!-- 分區 1：🐍 蛇王動向（紅色系專屬區塊） -->
+                        <div class="rounded-2xl bg-slack-light/70 border-[1.5px] border-slack-border p-3 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black text-slack-dark">【🐍 蛇王動向】一按即開錶</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slack text-white">蛇王</span>
+                            </div>
+                            <div id="idle-presets-slacking" class="grid grid-cols-2 gap-2"></div>
+                        </div>
+
+                        <!-- 分區 2：💼 正經工作（藍色系專屬區塊） -->
+                        <div class="rounded-2xl bg-work-light/70 border-[1.5px] border-work-border p-3 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black text-work-dark">【💼 正經工作】一按即開錶</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-work text-white">正經工作</span>
+                            </div>
+                            <div id="idle-presets-work" class="grid grid-cols-2 gap-2"></div>
+                        </div>
+
+                        <!-- ✨ 自訂其他動向（紅/藍二選一 + 即刻開錶） -->
+                        <div class="pt-3 border-t border-line space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black text-ink">✨ 自訂其他動向</span>
+                                <div class="inline-flex rounded-lg border border-line bg-canvas p-0.5">
+                                    <button type="button" id="custom-cat-slacking" onclick="setCustomQuickCat('slacking')"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-black transition cursor-pointer">🐍 蛇王</button>
+                                    <button type="button" id="custom-cat-work" onclick="setCustomQuickCat('work')"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-black transition cursor-pointer">💼 正經工作</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="custom-quick-name"
+                                    onkeydown="if(event.key==='Enter') startCustomQuick()"
+                                    placeholder="輸入預設以外的動向名稱..."
+                                    class="flex-1 bento-input px-3 py-2 text-xs font-bold">
+                                <button onclick="startCustomQuick()"
+                                    class="keycap-btn keycap-dark px-3.5 py-2 rounded-xl bg-ink text-white text-xs font-black hover:bg-slate-800 cursor-pointer shrink-0">
+                                    ▶ 即刻開錶
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 底部管理與手動補記 -->
+                        <div class="pt-2.5 border-t border-line flex items-center justify-between gap-2">
+                            <button onclick="openPresetsModal()" class="text-xs font-extrabold text-charcoal hover:text-ink underline cursor-pointer">
+                                ⚙️ 管理預設動向
+                            </button>
+                            <button onclick="openManualModal()" class="text-xs font-black text-slack hover:text-slack-dark cursor-pointer">
+                                ➕ 手動補記
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 狀態 B：計時追蹤模式（隨 🐍 蛇王 / 💼 正經工作 即時變色，嚴格鎖定開始時間無微調按鈕） -->
+                <section id="console-active" class="hidden bento-card overflow-hidden">
+                    <!-- 頂部流動條紋光帶 -->
+                    <div id="active-stripe-bar" class="h-2 bg-slack animated-stripes"></div>
+
+                    <!-- 頂部狀態橫幅 -->
+                    <div id="active-header-banner" class="bg-slack text-white px-4 py-3 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="relative flex h-3 w-3 shrink-0">
+                                <span class="sonar-ping absolute inline-flex h-full w-full rounded-full bg-white"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+                            </span>
+                            <span id="active-status-label" class="text-xs font-black tracking-wide truncate">🚨 雷達鎖定：發現蛇王跡象！</span>
+                        </div>
+                        <div class="flex items-end gap-[2.5px] h-[18px] shrink-0">
+                            <div class="eq-bar eq-bar-1"></div>
+                            <div class="eq-bar eq-bar-2"></div>
+                            <div class="eq-bar eq-bar-3"></div>
+                            <div class="eq-bar eq-bar-4"></div>
+                            <div class="eq-bar eq-bar-5"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 space-y-4">
+                        <!-- 特大計時器 + 唯讀鎖定開始時間（嚴格不設微調按鈕） -->
+                        <div id="active-timer-box" class="bg-slack-light border-[1.5px] border-slack-border rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                            <div>
+                                <div id="active-elapsed-label" class="text-[11px] font-extrabold text-slack-dark">LIVE 實時經過時間</div>
+                                <div id="active-big-timer" class="font-mono tabular-nums text-4xl font-black text-ink tracking-tight mt-0.5">
+                                    00:00:00
+                                </div>
+                            </div>
+                            <div id="active-start-badge" class="bg-card border-[1.5px] border-slack-border rounded-xl px-3 py-2 text-right shrink-0">
+                                <div id="active-start-caption" class="text-[10px] font-extrabold text-slack-dark">🔒 開始時間</div>
+                                <div id="active-start-display" class="font-mono tabular-nums text-base font-black text-ink mt-0.5">
+                                    09:00:00
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分類即時切換 + 活動名稱 + 詳細內容 -->
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="active-cat-btn-slacking" onclick="setActiveCategory('slacking')"
+                                    class="py-2 rounded-xl text-xs font-black border-[1.5px] transition cursor-pointer">
+                                    🐍 蛇王
+                                </button>
+                                <button type="button" id="active-cat-btn-work" onclick="setActiveCategory('work')"
+                                    class="py-2 rounded-xl text-xs font-black border-[1.5px] transition cursor-pointer">
+                                    💼 正經工作
+                                </button>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-extrabold text-charcoal">活動名稱</label>
+                                    <button type="button" onclick="saveActiveToPresets()"
+                                        class="text-[11px] font-extrabold text-amberx-dark hover:underline cursor-pointer">
+                                        ⭐ 加入預設清單
+                                    </button>
+                                </div>
+                                <input type="text" id="active-name-input" oninput="syncActiveTimerFields()"
+                                    placeholder="輸入活動名稱..."
+                                    class="w-full bento-input px-3 py-2 text-sm font-extrabold">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-charcoal mb-1">佢做緊咩？詳細內容（可慢慢寫）</label>
+                                <textarea id="active-desc-input" rows="2" oninput="syncActiveTimerFields()"
+                                    placeholder="記錄佢做緊咩、講緊咩、去咗邊..."
+                                    class="w-full bento-input px-3 py-2 text-xs font-medium leading-relaxed resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 主動作按鈕 -->
+                        <div class="flex items-center gap-2.5">
+                            <button id="active-finish-btn" onclick="finishActiveTimer()"
+                                class="keycap-btn keycap-slack flex-1 py-2.5 rounded-xl bg-slack text-white text-sm font-black cursor-pointer">
+                                ✅ 完成並記錄
+                            </button>
+                            <button onclick="cancelActiveTimer()"
+                                class="keycap-btn px-3.5 py-2.5 rounded-xl bg-card border-[1.5px] border-line text-charcoal hover:text-slack hover:border-slack-border text-xs font-extrabold cursor-pointer">
+                                🗑️ 放棄是次計時
+                            </button>
+                        </div>
+
+                        <!-- ⚡ 一鍵無縫轉場（紅/藍分類膠囊） -->
+                        <div class="pt-3 border-t border-line space-y-2">
+                            <div class="text-[11px] font-extrabold text-charcoal">⚡ 一鍵無縫轉場（同一秒結束現有並開始下一項）</div>
+                            <div id="seamless-switch-strip" class="flex gap-2 overflow-x-auto pb-1.5"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 左欄底部：今日雙色速覽小卡 -->
+                <section class="bento-card p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-ink">📌 今日雙色速覽</span>
+                        <span id="quick-work-label" class="text-[11px] font-bold text-charcoal tabular-nums">基準：8小時45分</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-slack-light border border-slack-border rounded-xl p-2">
+                            <div class="text-[10px] font-extrabold text-slack-dark">🐍 總蛇王</div>
+                            <div id="quick-slack-time" class="text-sm font-black text-slack mt-0.5 tabular-nums">0分</div>
+                        </div>
+                        <div class="bg-work-light border border-work-border rounded-xl p-2">
+                            <div class="text-[10px] font-extrabold text-work-dark">💼 總正經</div>
+                            <div id="quick-work-time" class="text-sm font-black text-work mt-0.5 tabular-nums">0分</div>
+                        </div>
+                        <div class="bg-amberx-light border border-amberx-border rounded-xl p-2">
+                            <div class="text-[10px] font-extrabold text-amberx-dark">🔥 蛇王佔工時</div>
+                            <div id="quick-slack-pct" class="text-sm font-black text-amberx-dark mt-0.5 tabular-nums">0.0%</div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- 右欄（彈性寬度）：三大分頁主工作區 -->
+            <div class="flex-1 w-full min-w-0 space-y-4">
+                <!-- 桌面版三分頁列 -->
+                <div class="hidden lg:flex items-center justify-between gap-3 bento-card px-3 py-2">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="setMainTab('timeline')" data-maintab="timeline"
+                            class="px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer">
+                            🧱 填色時間軸
+                        </button>
+                        <button onclick="setMainTab('analytics')" data-maintab="analytics"
+                            class="px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer">
+                            📊 專業統計分析
+                        </button>
+                        <button onclick="setMainTab('compare')" data-maintab="compare"
+                            class="px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer">
+                            👥 同事對比
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openClearDayConfirm()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-charcoal hover:text-slack hover:bg-slack-light transition cursor-pointer">
+                            🗑️ 清空當日
+                        </button>
+                        <button onclick="openManualModal()" class="keycap-btn keycap-dark px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">
+                            ➕ 手動補記
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== 分頁 1：🧱 填色時間軸 ==================== -->
+                <section id="tab-timeline" class="bento-card p-4 sm:p-5 space-y-4">
+                    <!-- 頂部：全日上班時段比例縮略條 -->
+                    <div class="bg-canvas border-[1.5px] border-line rounded-2xl p-3.5 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 text-xs font-black text-ink">
+                                <span>🕒 全日紅藍比例縮略條</span>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-slack"><span class="w-2.5 h-2.5 rounded-sm bg-slack inline-block"></span>蛇王</span>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-work"><span class="w-2.5 h-2.5 rounded-sm bg-work inline-block"></span>正經工作</span>
+                            </div>
+                            <span id="overview-bar-range" class="font-mono text-[11px] font-extrabold text-charcoal tabular-nums">09:00 – 17:45</span>
+                        </div>
+                        <div id="overview-bar-track" class="relative w-full h-7 bg-[#E7E5E4] border-[1.5px] border-line rounded-lg overflow-hidden"></div>
+                        <div id="overview-bar-ticks" class="flex justify-between font-mono text-[10px] font-bold text-charcoal tabular-nums px-0.5"></div>
+                    </div>
+
+                    <!-- 控制列 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-line">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <div class="inline-flex bg-canvas border border-line rounded-lg p-0.5">
+                                <button onclick="setTimelineFilter('all')" data-tlfilter="all" class="px-2.5 py-1 rounded-md text-[11px] font-black transition cursor-pointer">全部</button>
+                                <button onclick="setTimelineFilter('slacking')" data-tlfilter="slacking" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">🐍 僅看蛇王</button>
+                                <button onclick="setTimelineFilter('work')" data-tlfilter="work" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">💼 僅看正經</button>
+                            </div>
+                            <label class="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink cursor-pointer select-none">
+                                <input type="checkbox" id="toggle-show-gaps" onchange="toggleShowGaps()" checked class="w-4 h-4 rounded accent-ink cursor-pointer">
+                                <span>顯示空檔</span>
+                            </label>
+                            <div class="inline-flex bg-canvas border border-line rounded-lg p-0.5">
+                                <button onclick="setBlockDensity('comfortable')" data-density="comfortable" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">舒適</button>
+                                <button onclick="setBlockDensity('compact')" data-density="compact" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">緊湊</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-charcoal hidden sm:inline">點擊填色格編輯 · 點擊空檔格直接補記</span>
+                            <button onclick="openManualModal()" class="lg:hidden keycap-btn keycap-dark px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">
+                                ➕ 補記
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 主體：一格格填色積木時間軸（自動隨文字內容撐開，永不重疊） -->
+                    <div id="filled-blocks-container" class="space-y-2"></div>
+                </section>
+
+                <!-- ==================== 分頁 2：📊 專業統計分析 ==================== -->
+                <section id="tab-analytics" class="hidden space-y-5">
+                    <!-- 6 大核心專業指標卡 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5" id="analytics-kpi-grid"></div>
+
+                    <!-- 🎯 單項活動深度透視 -->
+                    <div class="bento-card p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-sm font-black text-ink">🎯 單項活動深度透視</h2>
+                                <p class="text-[11px] font-bold text-charcoal mt-0.5">檢視單項活動佔總記錄、佔上班時數及佔所屬分類（蛇王／正經）比例</p>
+                            </div>
+                            <select id="focus-activity-select" onchange="handleFocusChange()"
+                                class="bento-input px-3 py-1.5 text-xs font-extrabold min-w-[180px] cursor-pointer"></select>
+                        </div>
+                        <div id="focus-deep-dive-body" class="bg-canvas border-[1.5px] border-line rounded-2xl p-4 space-y-3.5"></div>
+                    </div>
+
+                    <!-- 原生離線 SVG 專業圖表（每小時紅藍堆疊柱狀圖 + 紅藍環形圖） -->
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                        <div class="xl:col-span-7 bento-card p-4 sm:p-5 flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="text-sm font-black text-ink">📊 每小時動向堆疊柱狀圖（分鐘）</h3>
+                                <div class="flex items-center gap-2.5 text-[11px] font-extrabold">
+                                    <span class="text-slack">■ 蛇王</span>
+                                    <span class="text-work">■ 正經工作</span>
+                                </div>
+                            </div>
+                            <div id="hourly-svg-container" class="w-full overflow-x-auto"></div>
+                        </div>
+
+                        <div class="xl:col-span-5 bento-card p-4 sm:p-5 flex flex-col">
+                            <h3 class="text-sm font-black text-ink mb-3">🍩 蛇王 vs 正經工作佔比</h3>
+                            <div id="donut-svg-container" class="flex-1 flex flex-col items-center justify-center"></div>
+                        </div>
+                    </div>
+
+                    <!-- 各活動耗時橫向排行榜 -->
+                    <div class="bento-card p-4 sm:p-5 space-y-3">
+                        <h3 class="text-sm font-black text-ink">🏆 各活動耗時橫向排行榜</h3>
+                        <div id="leaderboard-container" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- 詳細項目統計明細表 -->
+                    <div class="bento-card p-4 sm:p-5 space-y-3">
+                        <h3 class="text-sm font-black text-ink">📋 詳細項目統計明細表</h3>
+                        <div id="analytics-detail-table" class="overflow-x-auto"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== 分頁 3：👥 同事對比 ==================== -->
+                <section id="tab-compare" class="hidden bento-card p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+                        <div>
+                            <h2 class="text-base font-black text-ink">👥 多同事當日蛇王 vs 正經對比</h2>
+                            <p class="text-xs font-bold text-charcoal mt-0.5">對比日期：<span id="compare-date-label" class="tabular-nums text-ink"></span></p>
+                        </div>
+                        <button onclick="openColleagueModal(true)" class="keycap-btn px-3 py-1.5 rounded-xl bg-canvas border-[1.5px] border-line text-xs font-extrabold text-ink cursor-pointer">
+                            ＋ 新增同事對比
+                        </button>
+                    </div>
+                    <div id="compare-champion-banner"></div>
+                    <div id="compare-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 彈窗 1：上班時間設定 ==================== -->
+    <div id="workhours-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-md w-full p-5 shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line">
+                <h3 class="text-base font-black text-ink">🕘 上班時間設定</h3>
+                <button onclick="closeModal('workhours-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="saveWorkHours(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">上班時間</label>
+                        <input type="time" id="wh-start" required class="w-full bento-input px-3 py-2 text-sm font-mono font-extrabold tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">下班時間</label>
+                        <input type="time" id="wh-end" required class="w-full bento-input px-3 py-2 text-sm font-mono font-extrabold tabular-nums">
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-canvas border-[1.5px] border-line space-y-3">
+                    <label class="flex items-center gap-2.5 text-xs font-extrabold text-ink cursor-pointer select-none">
+                        <input type="checkbox" id="wh-deduct-lunch" onchange="toggleLunchInputs()" class="w-4 h-4 rounded accent-ink cursor-pointer">
+                        <span>扣除午膳時段（計算有效工時時扣除）</span>
+                    </label>
+                    <div id="wh-lunch-inputs" class="grid grid-cols-2 gap-3 opacity-50 pointer-events-none transition">
+                        <div>
+                            <label class="block text-[11px] font-bold text-charcoal mb-1">午膳開始</label>
+                            <input type="time" id="wh-lunch-start" class="w-full bento-input px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-charcoal mb-1">午膳結束</label>
+                            <input type="time" id="wh-lunch-end" class="w-full bento-input px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums">
+                        </div>
+                    </div>
+                </div>
+                <div id="wh-error-box" class="hidden p-2.5 rounded-xl bg-slack-light border border-slack-border text-slack-dark text-xs font-bold"></div>
+                <div class="flex items-center justify-between pt-2 border-t border-line">
+                    <button type="button" onclick="resetWorkHoursDefault()" class="text-xs font-bold text-charcoal hover:text-ink underline cursor-pointer">重設 09:00–17:45</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal('workhours-modal')" class="px-3.5 py-2 rounded-xl border border-line text-xs font-bold text-charcoal cursor-pointer">取消</button>
+                        <button type="submit" class="keycap-btn keycap-dark px-4 py-2 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">套用設定</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 2：手動補記 / 後期編輯記錄 ==================== -->
+    <div id="record-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-md w-full p-5 max-h-[92vh] overflow-y-auto shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line">
+                <h3 id="record-modal-title" class="text-base font-black text-ink">手動補記時段</h3>
+                <button onclick="closeModal('record-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="saveRecordModal(event)" class="space-y-3.5">
+                <input type="hidden" id="rec-id">
+                <input type="hidden" id="rec-category" value="slacking">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">同事</label>
+                        <select id="rec-colleague" class="w-full bento-input px-2.5 py-2 text-xs font-extrabold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">日期</label>
+                        <input type="date" id="rec-date" required class="w-full bento-input px-2.5 py-2 text-xs font-extrabold tabular-nums">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">開始時間</label>
+                        <input type="time" step="1" id="rec-start" required class="w-full bento-input px-2.5 py-2 text-xs font-mono font-extrabold tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">結束時間</label>
+                        <input type="time" step="1" id="rec-end" required class="w-full bento-input px-2.5 py-2 text-xs font-mono font-extrabold tabular-nums">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-charcoal mb-1.5">分類性質（紅／藍區分）</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="rec-cat-btn-slacking" onclick="setRecordModalCat('slacking')"
+                            class="py-2 rounded-xl text-xs font-black border-[1.5px] transition cursor-pointer">🐍 蛇王</button>
+                        <button type="button" id="rec-cat-btn-work" onclick="setRecordModalCat('work')"
+                            class="py-2 rounded-xl text-xs font-black border-[1.5px] transition cursor-pointer">💼 正經工作</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-charcoal mb-1.5">快速套用預設動向</label>
+                    <div id="rec-presets-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-charcoal mb-1">活動名稱</label>
+                    <input type="text" id="rec-name" required placeholder="例如：吹緊水、處理公務..." class="w-full bento-input px-3 py-2 text-xs font-extrabold">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-charcoal mb-1">現場詳細內容 / 備註</label>
+                    <textarea id="rec-desc" rows="2" placeholder="記錄佢做緊咩..." class="w-full bento-input px-3 py-2 text-xs font-medium"></textarea>
+                </div>
+
+                <div id="rec-error-box" class="hidden p-3 rounded-xl bg-slack-light border-[1.5px] border-slack-border text-slack-dark text-xs font-extrabold leading-relaxed"></div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-line">
+                    <button type="button" id="rec-delete-btn" onclick="deleteRecordFromModal()"
+                        class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold text-slack hover:bg-slack-light transition cursor-pointer">
+                        🗑️ 刪除記錄
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeModal('record-modal')" class="px-3.5 py-2 rounded-xl border border-line text-xs font-bold text-charcoal cursor-pointer">取消</button>
+                        <button type="submit" class="keycap-btn keycap-dark px-4 py-2 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">儲存記錄</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 3：管理預設動向 ==================== -->
+    <div id="presets-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-2xl w-full p-5 max-h-[90vh] flex flex-col shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line shrink-0">
+                <div>
+                    <h3 class="text-base font-black text-ink">⚙️ 管理預設動向</h3>
+                    <p class="text-xs font-bold text-charcoal mt-0.5">自由新增、編輯圖示、名稱、預設描述，並指定歸類為「🐍 蛇王」或「💼 正經工作」</p>
+                </div>
+                <button onclick="closeModal('presets-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <form onsubmit="addNewPreset(event)" class="bg-canvas border-[1.5px] border-line rounded-2xl p-3 mb-4 shrink-0">
+                <div class="text-xs font-black text-ink mb-2">＋ 新增預設動向</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="text" id="np-emoji" value="📌" maxlength="4" class="sm:col-span-1 bento-input px-1 py-1.5 text-center text-xs font-bold">
+                    <input type="text" id="np-name" required placeholder="動向名稱" class="sm:col-span-3 bento-input px-2.5 py-1.5 text-xs font-bold">
+                    <input type="text" id="np-desc" placeholder="預設描述（選填）" class="sm:col-span-3 bento-input px-2.5 py-1.5 text-xs">
+                    <select id="np-cat" class="sm:col-span-3 bento-input px-2 py-1.5 text-xs font-extrabold">
+                        <option value="slacking">🐍 蛇王（紅）</option>
+                        <option value="work">💼 正經工作（藍）</option>
+                    </select>
+                    <button type="submit" class="sm:col-span-2 keycap-btn keycap-dark py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">新增</button>
+                </div>
+            </form>
+
+            <div id="presets-manage-list" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-line shrink-0">
+                <button type="button" onclick="resetPresetsToDefault()" class="text-xs font-bold text-charcoal hover:text-slack underline cursor-pointer">🔄 恢復內置預設</button>
+                <button type="button" onclick="closeModal('presets-modal')" class="keycap-btn keycap-dark px-4 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 4：管理同事名單 ==================== -->
+    <div id="colleague-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-md w-full p-5 shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line">
+                <h3 class="text-base font-black text-ink">👥 管理同事名單</h3>
+                <button onclick="closeModal('colleague-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="addNewColleague(event)" class="flex gap-2 mb-4">
+                <input type="text" id="new-col-name" required placeholder="輸入同事名稱（如：蛇王3號仔）..." class="flex-1 bento-input px-3 py-2 text-xs font-bold">
+                <button type="submit" class="keycap-btn keycap-dark px-4 py-2 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">新增</button>
+            </form>
+            <div id="colleagues-manage-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            <div class="flex justify-end pt-3 mt-4 border-t border-line">
+                <button type="button" onclick="closeModal('colleague-modal')" class="keycap-btn keycap-dark px-4 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 5：確認清空當日 ==================== -->
+    <div id="clear-confirm-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-sm w-full p-5 text-center shadow-xl">
+            <h3 class="text-base font-black text-ink">確定清空當日所有記錄？</h3>
+            <p id="clear-confirm-desc" class="text-xs font-bold text-charcoal mt-1.5 mb-5 leading-relaxed"></p>
+            <div class="flex gap-2.5 justify-center">
+                <button onclick="closeModal('clear-confirm-modal')" class="px-4 py-2 rounded-xl border border-line text-xs font-bold text-charcoal cursor-pointer">取消</button>
+                <button onclick="executeClearDay()" class="keycap-btn keycap-slack px-4 py-2 rounded-xl bg-slack text-white text-xs font-black cursor-pointer">確定清空</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 6：專業 Excel 匯出 ==================== -->
+    <div id="excel-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-md w-full p-5 shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line">
+                <h3 class="text-base font-black text-ink">📊 匯出專業 Excel (.xlsx)</h3>
+                <button onclick="closeModal('excel-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div class="space-y-2">
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl border-[1.5px] border-line bg-canvas cursor-pointer text-xs font-extrabold">
+                        <input type="radio" name="xlsx-scope" value="cur_today" checked class="accent-ink">
+                        <span>當前同事當日（<span id="xlsx-cur-col-1"></span> · <span id="xlsx-cur-date-1"></span>）</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl border-[1.5px] border-line bg-canvas cursor-pointer text-xs font-extrabold">
+                        <input type="radio" name="xlsx-scope" value="all_today" class="accent-ink">
+                        <span>所有同事當日（<span id="xlsx-cur-date-2"></span>）</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl border-[1.5px] border-line bg-canvas cursor-pointer text-xs font-extrabold">
+                        <input type="radio" name="xlsx-scope" value="cur_all" class="accent-ink">
+                        <span>當前同事全部日期（<span id="xlsx-cur-col-2"></span>）</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl border-[1.5px] border-line bg-canvas cursor-pointer text-xs font-extrabold">
+                        <input type="radio" name="xlsx-scope" value="all_all" class="accent-ink">
+                        <span>所有同事全部日期</span>
+                    </label>
+                </div>
+                <div class="p-3.5 rounded-xl bg-work-light border border-work-border text-xs text-work-dark space-y-1 font-bold">
+                    <div class="font-black text-ink">自動生成 4 個專業工作表（離線自動降級 CSV）：</div>
+                    <div>1. 詳細動向記錄（含蛇王／正經工作分類）</div>
+                    <div>2. 分類與項目統計（雙重佔比%）</div>
+                    <div>3. 每小時分佈統計（各小時蛇王 vs 正經分鐘）</div>
+                    <div>4. 同事綜合對比（蛇王時長、正經時長與稱號）</div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('excel-modal')" class="px-4 py-2 rounded-xl border border-line text-xs font-bold text-charcoal cursor-pointer">取消</button>
+                    <button type="button" onclick="executeExcelExport()" class="keycap-btn keycap-dark px-4 py-2 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">⬇️ 立即匯出</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 7：📸 蛇王戰績圖 PNG 生成工作室 (1080×1820) ==================== -->
+    <div id="png-studio-modal" class="fixed inset-0 bg-ink/55 backdrop-blur-[2px] z-40 hidden items-center justify-center p-3 sm:p-5">
+        <div class="bento-card max-w-6xl w-full p-4 sm:p-5 max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-line shrink-0">
+                <div>
+                    <h3 class="text-base sm:text-lg font-black text-ink">📸 蛇王戰績圖 PNG 生成工作室</h3>
+                    <p class="text-xs font-bold text-charcoal">純原生 Canvas 2D 高清繪製 (1080 × 1820 px) · 100% 離線可用</p>
+                </div>
+                <button onclick="closeModal('png-studio-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 overflow-y-auto flex-1 pr-1">
+                <div class="lg:col-span-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1">海報顯示目標名稱（可改花名 🤫）</label>
+                        <input type="text" id="png-display-name" oninput="renderPngPoster()" class="w-full bento-input px-3 py-2 text-sm font-extrabold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-charcoal mb-1.5">選擇 3 款玩味主題</label>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button type="button" onclick="selectPngTheme('headline')" data-ptheme="headline"
+                                class="px-3.5 py-2.5 text-left rounded-xl text-xs font-extrabold border-[1.5px] transition cursor-pointer">
+                                📰 蛇仔頭條日報（報紙專題風・暖米底・官方紅印章）
+                            </button>
+                            <button type="button" onclick="selectPngTheme('dossier')" data-ptheme="dossier"
+                                class="px-3.5 py-2.5 text-left rounded-xl text-xs font-extrabold border-[1.5px] transition cursor-pointer">
+                                🕵️ 觀察局機密檔案（牛皮檔案夾質感・高度警戒戳記）
+                            </button>
+                            <button type="button" onclick="selectPngTheme('hero')" data-ptheme="hero"
+                                class="px-3.5 py-2.5 text-left rounded-xl text-xs font-extrabold border-[1.5px] transition cursor-pointer">
+                                🏆 蛇王榮譽英雄榜（紅藍雙色戰報・琥珀金榮譽框）
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-extrabold text-charcoal">毒舌玩味評語</label>
+                            <button type="button" onclick="rollWittyVerdict()"
+                                class="px-2.5 py-1 rounded-lg bg-amberx-light border border-amberx-border hover:bg-amber-200 text-xs font-extrabold text-amberx-dark cursor-pointer">
+                                🎲 換一句評語
+                            </button>
+                        </div>
+                        <textarea id="png-verdict-input" rows="3" oninput="renderPngPoster()"
+                            class="w-full bento-input px-3 py-2 text-xs font-bold leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                        <button onclick="downloadPngPoster()"
+                            class="keycap-btn keycap-amber flex-1 py-2.5 rounded-xl bg-amberx-light text-amberx-dark border-[1.5px] border-amberx-border text-xs font-black hover:bg-amber-200 cursor-pointer">
+                            ⬇️ 一鍵下載高清 PNG
+                        </button>
+                        <button onclick="copyPngPoster()"
+                            class="keycap-btn px-4 py-2.5 rounded-xl bg-card border-[1.5px] border-line text-ink hover:bg-canvas text-xs font-extrabold cursor-pointer">
+                            📋 複製圖片
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 flex flex-col items-center justify-start bg-canvas border-[1.5px] border-line rounded-2xl p-3 sm:p-4">
+                    <div class="text-[11px] font-extrabold text-charcoal mb-2">即時高清預覽 (1080 × 1820 px)</div>
+                    <canvas id="png-poster-canvas" width="1080" height="1820"
+                        class="w-full max-w-[400px] h-auto rounded-xl border-[1.5px] border-line shadow-lg bg-white"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript 核心引擎 ==================== -->
+    <script>
+        // ==================== 1. 常數、雙語意色與預設資料 ====================
+        const STORAGE_KEY = 'snake_radar_obs_v13';
+
+        const CAT_STYLE = {
+            slacking: {
+                key: 'slacking',
+                label: '🐍 蛇王',
+                shortLabel: '蛇王',
+                hex: '#E11D48',
+                lightHex: '#FFF1F2',
+                borderHex: '#FDA4AF',
+                darkHex: '#9F1239',
+                badgeBg: 'bg-slack text-white',
+                softBg: 'bg-slack-light text-slack-dark border-slack-border'
+            },
+            work: {
+                key: 'work',
+                label: '💼 正經工作',
+                shortLabel: '正經工作',
+                hex: '#2563EB',
+                lightHex: '#EFF6FF',
+                borderHex: '#93C5FD',
+                darkHex: '#1E40AF',
+                badgeBg: 'bg-work text-white',
+                softBg: 'bg-work-light text-work-dark border-work-border'
+            }
+        };
+
+        const DEFAULT_PRESETS = [
+            // 🐍 蛇王動向（珊瑚紅系，14 大典型場景）
+            { id: 'p_chat',         emoji: '🗣️', name: '吹緊水',           desc: '同同事傾計/吹水/講辦公室是非',               category: 'slacking' },
+            { id: 'p_toilet',       emoji: '🚽', name: '去咗廁所',         desc: '帶電話入廁所長期作戰',                       category: 'slacking' },
+            { id: 'p_gaming',       emoji: '🎮', name: '在打機',           desc: '偷偷打手機遊戲/網頁小遊戲',                   category: 'slacking' },
+            { id: 'p_sleeping',     emoji: '😴', name: '瞓著咗',           desc: '喺位釣魚/伏低閉目養神補眠',                   category: 'slacking' },
+            { id: 'p_phone',        emoji: '📱', name: '碌手機',           desc: '覆私人訊息/睇片/刷社交媒體',                 category: 'slacking' },
+            { id: 'p_private_call', emoji: '📲', name: '講私人電話',       desc: '行開/細細聲講私人電話傾計',                   category: 'slacking' },
+            { id: 'p_surf',         emoji: '🌐', name: '上網周遊列國',     desc: '開十幾個分頁睇新聞、機票酒店同八卦，神遊全世界', category: 'slacking' },
+            { id: 'p_drama',        emoji: '📺', name: '睇緊劇',           desc: '縮細視窗／手機偷雞追劇煲劇，專心過開會',       category: 'slacking' },
+            { id: 'p_snack',        emoji: '🍿', name: '口痕偷食零食',     desc: '鬼祟拆包裝密密口補給糧草，當正睇緊戲',       category: 'slacking' },
+            { id: 'p_coffee',       emoji: '☕', name: '沖緊回魂咖啡',     desc: '慢慢沖啡歎番杯，提神儀式感做到足',           category: 'slacking' },
+            { id: 'p_meal',         emoji: '🍱', name: '偷步開餐食飯',     desc: '未夠鐘偷步開飯/食完加時慢慢歎',               category: 'slacking' },
+            { id: 'p_pantry',       emoji: '🫖', name: '茶水間摸魚',       desc: '行入茶水間斟水順便長駐打躉 Hea 一輪',         category: 'slacking' },
+            { id: 'p_stocks',       emoji: '📈', name: '睇股票',           desc: '實時監察大市/研究財經走勢',                   category: 'slacking' },
+            { id: 'p_missing',      emoji: '👻', name: '人間蒸發',         desc: '連人帶影神秘失蹤，完全搵唔到去咗邊',         category: 'slacking' },
+            // 💼 正經工作（鈷藍系，6 大實務分類）
+            { id: 'p_doc',          emoji: '📄', name: '文書/檔案/Email',  desc: '處理文件、整表寫報告、覆 Email 與歸檔核對',   category: 'work' },
+            { id: 'p_meeting',      emoji: '🤝', name: '開會/討論公事',    desc: '參加正式會議或與同事商討公務進度',           category: 'work' },
+            { id: 'p_call',         emoji: '📞', name: '講公事電話',       desc: '聯絡客戶、供應商或跟進外部公務',             category: 'work' },
+            { id: 'p_photocopy',    emoji: '🖨️', name: '影印機做影帝',     desc: '去影印機影印、掃描、釘裝文件並順便排隊',     category: 'work' },
+            { id: 'p_outside',      emoji: '🚶', name: '外出公幹/視察',    desc: '外出巡查、開會或交收公務文件',               category: 'work' },
+            { id: 'p_training',     emoji: '🎓', name: '培訓/講座',        desc: '參加內部培訓、工作坊或專業分享會',           category: 'work' }
+        ];
+
+        const DEFAULT_WORK_HOURS = {
+            start: '09:00',
+            end: '17:45',
+            deductLunch: false,
+            lunchStart: '13:00',
+            lunchEnd: '14:00'
+        };
+
+        const COLLEAGUE_AVATARS = ['🐍', '🕶️', '🕵️', '🦊', '🐱', '🐼', '🦝', '🦖'];
+
+        // ==================== 2. 應用程式狀態與工具函式 ====================
+        let state = {
+            colleagues: [
+                { id: 'col_1', name: '蛇王1號仔', avatar: '🐍' },
+                { id: 'col_2', name: '蛇王2號仔', avatar: '🕶️' }
+            ],
+            activeColleagueId: 'col_1',
+            selectedDate: getTodayStr(),
+            workHours: { ...DEFAULT_WORK_HOURS },
+            presets: DEFAULT_PRESETS.map(p => ({ ...p })),
+            records: [],
+            activeTimers: {},
+            ui: {
+                mainTab: 'timeline',
+                mobileTab: 'console',
+                timelineFilter: 'all',
+                showGaps: true,
+                blockDensity: 'comfortable',
+                customQuickCat: 'slacking',
+                focusActivity: '__ALL_SLACKING__',
+                pngTheme: 'headline'
+            }
+        };
+
+        function getTodayStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getNowTimeStr() {
+            const d = new Date();
+            return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+        }
+
+        function pad2(n) {
+            return String(Math.floor(Math.max(0, Number(n) || 0))).padStart(2, '0');
+        }
+
+        function timeToSec(t) {
+            if (!t) return 0;
+            const parts = String(t).trim().split(':').map(Number);
+            const h = parts[0] || 0;
+            const m = parts[1] || 0;
+            const s = parts[2] || 0;
+            return h * 3600 + m * 60 + s;
+        }
+
+        function secToTime(sec) {
+            const clamped = Math.max(0, Math.min(86400, Math.round(sec)));
+            const h = Math.floor(clamped / 3600);
+            const m = Math.floor((clamped % 3600) / 60);
+            const s = clamped % 60;
+            return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+        }
+
+        function secToHM(sec) {
+            const clamped = Math.max(0, Math.min(86400, Math.round(sec)));
+            const h = Math.floor(clamped / 3600);
+            const m = Math.floor((clamped % 3600) / 60);
+            return `${pad2(h)}:${pad2(m)}`;
+        }
+
+        function formatDuration(sec) {
+            const total = Math.max(0, Math.round(sec));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            if (h > 0 && m > 0) return `${h}小時${m}分`;
+            if (h > 0) return `${h}小時`;
+            if (m > 0 && s > 0 && total < 600) return `${m}分${s}秒`;
+            if (m > 0) return `${m}分`;
+            return `${s}秒`;
+        }
+
+        function formatDurationShort(sec) {
+            const total = Math.max(0, Math.round(sec));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            if (h > 0) return `${h}h${m > 0 ? m + 'm' : ''}`;
+            if (m > 0) return `${m}m`;
+            return `${s}s`;
+        }
+
+        function formatClockHMS(sec) {
+            const total = Math.max(0, Math.floor(sec));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function uid(prefix = 'id') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function getCat(cat) {
+            return cat === 'work' ? 'work' : 'slacking';
+        }
+
+        function getWorkSecondsBudget() {
+            const wh = state.workHours || DEFAULT_WORK_HOURS;
+            let total = Math.max(60, timeToSec(wh.end) - timeToSec(wh.start));
+            if (wh.deductLunch) {
+                const lStart = Math.max(timeToSec(wh.start), timeToSec(wh.lunchStart));
+                const lEnd = Math.min(timeToSec(wh.end), timeToSec(wh.lunchEnd));
+                if (lEnd > lStart) total = Math.max(60, total - (lEnd - lStart));
+            }
+            return total;
+        }
+
+        function findPresetEmoji(name, category) {
+            const found = state.presets.find(p => p.name === name);
+            if (found && found.emoji) return found.emoji;
+            return getCat(category) === 'work' ? '💼' : '🐍';
+        }
+
+        function getActiveColleague() {
+            return state.colleagues.find(c => c.id === state.activeColleagueId) || state.colleagues[0];
+        }
+
+        function getRecordsFor(colId, dateStr) {
+            return state.records
+                .filter(r => r.colleagueId === colId && r.date === dateStr)
+                .sort((a, b) => timeToSec(a.startTime) - timeToSec(b.startTime));
+        }
+
+        function getRankInfo(slackPctOfWork, hasRecords) {
+            if (!hasRecords) {
+                return { tier: 0, emoji: '🔭', title: '尚未開工觀察', desc: '待命掃描中，未有動向數據' };
+            }
+            if (slackPctOfWork < 5) {
+                return { tier: 1, emoji: '🏅', title: '模範社畜標兵', desc: '幾乎零蛇王，老細睇到眼濕濕' };
+            }
+            if (slackPctOfWork < 15) {
+                return { tier: 2, emoji: '☕', title: '茶水間常客', desc: '間中伸下懶腰，屬健康人類範圍' };
+            }
+            if (slackPctOfWork < 30) {
+                return { tier: 3, emoji: '🐍', title: '資深潛行蛇仔', desc: '掌握出神入化嘅消失與摸魚節奏' };
+            }
+            if (slackPctOfWork < 50) {
+                return { tier: 4, emoji: '🕶️', title: '專業薪水小偷', desc: '半日人工用來蛇王，效率驚人' };
+            }
+            return { tier: 5, emoji: '👑', title: '傳奇蛇王之王', desc: '返工只係副業，蛇王先係終身事業' };
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const styles = {
+                info: 'bg-ink text-white border-ink',
+                success: 'bg-emerald-700 text-white border-emerald-800',
+                slack: 'bg-slack text-white border-slack-dark',
+                work: 'bg-work text-white border-work-dark',
+                error: 'bg-slack-dark text-white border-slack'
+            };
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-extrabold shadow-lg transition-all duration-200 ${styles[type] || styles.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(6px)';
+                setTimeout(() => el.remove(), 220);
+            }, 2800);
+        }
+
+        // ==================== 3. LocalStorage 讀寫與舊版遷移 ====================
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('無法儲存至 LocalStorage:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const legacyRaw = !raw ? (
+                    localStorage.getItem('snake_radar_obs_v12') ||
+                    localStorage.getItem('snake_radar_obs_v11') ||
+                    localStorage.getItem('snake_radar_obs_v10')
+                ) : null;
+                if (raw || legacyRaw) {
+                    const parsed = JSON.parse(raw || legacyRaw);
+                    if (Array.isArray(parsed.colleagues) && parsed.colleagues.length > 0) {
+                        state.colleagues = parsed.colleagues;
+                    }
+                    if (parsed.activeColleagueId && state.colleagues.some(c => c.id === parsed.activeColleagueId)) {
+                        state.activeColleagueId = parsed.activeColleagueId;
+                    } else {
+                        state.activeColleagueId = state.colleagues[0].id;
+                    }
+                    if (parsed.selectedDate) state.selectedDate = parsed.selectedDate;
+                    if (parsed.workHours) {
+                        state.workHours = { ...DEFAULT_WORK_HOURS, ...parsed.workHours };
+                    }
+                    // 僅使用當前版本 preset；若為舊版遷移則自動載入最新 20 項預設
+                    if (raw && Array.isArray(parsed.presets) && parsed.presets.length > 0) {
+                        state.presets = parsed.presets.map(p => ({ ...p, category: getCat(p.category) }));
+                    } else {
+                        state.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
+                    }
+                    if (Array.isArray(parsed.records)) {
+                        state.records = parsed.records.map(r => ({
+                            ...r,
+                            category: getCat(r.category)
+                        }));
+                    }
+                    if (parsed.activeTimers && typeof parsed.activeTimers === 'object') {
+                        state.activeTimers = parsed.activeTimers;
+                    }
+                    if (parsed.ui && typeof parsed.ui === 'object') {
+                        state.ui = { ...state.ui, ...parsed.ui };
+                    }
+                    if (legacyRaw) saveState();
+                }
+            } catch (e) {
+                console.warn('讀取舊記錄失敗，使用預設狀態:', e);
+            }
+        }
+
+        // ==================== 4. 嚴格時段不重疊驗證 ====================
+        function checkTimeOverlap(colId, dateStr, startSec, endSec, excludeRecordId = null) {
+            const list = getRecordsFor(colId, dateStr);
+            for (const rec of list) {
+                if (excludeRecordId && rec.id === excludeRecordId) continue;
+                const rStart = timeToSec(rec.startTime);
+                const rEnd = timeToSec(rec.endTime);
+                if (startSec < rEnd && endSec > rStart) {
+                    return rec;
+                }
+            }
+            return null;
+        }
+
+        // ==================== 5. 頂部日期、上班時間與同事管理 ====================
+        function handleDateChange() {
+            const val = document.getElementById('global-date-picker').value;
+            if (val) {
+                state.selectedDate = val;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function shiftDate(deltaDays) {
+            const parts = state.selectedDate.split('-').map(Number);
+            const d = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+            state.selectedDate = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+            saveState();
+            renderAll();
+        }
+
+        function setDateToday() {
+            state.selectedDate = getTodayStr();
+            saveState();
+            renderAll();
+        }
+
+        function selectColleague(colId) {
+            state.activeColleagueId = colId;
+            saveState();
+            renderAll();
+        }
+
+        function openWorkHoursModal() {
+            const wh = state.workHours;
+            document.getElementById('wh-start').value = wh.start;
+            document.getElementById('wh-end').value = wh.end;
+            document.getElementById('wh-deduct-lunch').checked = !!wh.deductLunch;
+            document.getElementById('wh-lunch-start').value = wh.lunchStart || '13:00';
+            document.getElementById('wh-lunch-end').value = wh.lunchEnd || '14:00';
+            document.getElementById('wh-error-box').classList.add('hidden');
+            toggleLunchInputs();
+            openModal('workhours-modal');
+        }
+
+        function toggleLunchInputs() {
+            const checked = document.getElementById('wh-deduct-lunch').checked;
+            const box = document.getElementById('wh-lunch-inputs');
+            if (checked) {
+                box.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                box.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        function saveWorkHours(e) {
+            e.preventDefault();
+            const start = document.getElementById('wh-start').value;
+            const end = document.getElementById('wh-end').value;
+            const deductLunch = document.getElementById('wh-deduct-lunch').checked;
+            const lunchStart = document.getElementById('wh-lunch-start').value || '13:00';
+            const lunchEnd = document.getElementById('wh-lunch-end').value || '14:00';
+            const errBox = document.getElementById('wh-error-box');
+
+            if (timeToSec(end) <= timeToSec(start)) {
+                errBox.textContent = '⚠️ 下班時間必須遲於上班時間。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (deductLunch && timeToSec(lunchEnd) <= timeToSec(lunchStart)) {
+                errBox.textContent = '⚠️ 午膳結束時間必須遲於開始時間。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            state.workHours = { start, end, deductLunch, lunchStart, lunchEnd };
+            saveState();
+            closeModal('workhours-modal');
+            renderAll();
+            showToast(`已更新上班時間：${start}–${end}`, 'success');
+        }
+
+        function resetWorkHoursDefault() {
+            state.workHours = { ...DEFAULT_WORK_HOURS };
+            saveState();
+            closeModal('workhours-modal');
+            renderAll();
+            showToast('已重設上班時間為 09:00–17:45', 'info');
+        }
+
+        function openColleagueModal(focusInput = false) {
+            renderColleaguesManageList();
+            openModal('colleague-modal');
+            if (focusInput) {
+                setTimeout(() => document.getElementById('new-col-name')?.focus(), 60);
+            }
+        }
+
+        function renderColleaguesManageList() {
+            const list = document.getElementById('colleagues-manage-list');
+            list.innerHTML = state.colleagues.map((c, idx) => `
+                <div class="flex items-center gap-2 p-2.5 rounded-xl bg-canvas border border-line">
+                    <button type="button" onclick="cycleColleagueAvatar('${c.id}')" title="點擊切換頭像"
+                        class="w-8 h-8 rounded-lg bg-card border border-line flex items-center justify-center text-base hover:bg-amberx-light transition cursor-pointer shrink-0">
+                        ${escapeHtml(c.avatar || '🐍')}
+                    </button>
+                    <input type="text" value="${escapeHtml(c.name)}" onchange="renameColleague('${c.id}', this.value)"
+                        class="flex-1 bento-input px-2.5 py-1.5 text-xs font-extrabold">
+                    ${state.colleagues.length > 1 ? `
+                        <button type="button" onclick="deleteColleague('${c.id}')"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slack hover:bg-slack-light transition cursor-pointer shrink-0">
+                            刪除
+                        </button>
+                    ` : '<span class="text-[10px] font-bold text-stone-400 px-1">至少1位</span>'}
+                </div>
+            `).join('');
+        }
+
+        function addNewColleague(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-col-name');
+            const name = input.value.trim();
+            if (!name) return;
+            const avatar = COLLEAGUE_AVATARS[state.colleagues.length % COLLEAGUE_AVATARS.length];
+            const newCol = { id: uid('col'), name, avatar };
+            state.colleagues.push(newCol);
+            state.activeColleagueId = newCol.id;
+            input.value = '';
+            saveState();
+            renderColleaguesManageList();
+            renderAll();
+            showToast(`已新增同事「${name}」`, 'success');
+        }
+
+        function renameColleague(colId, newName) {
+            const trimmed = String(newName || '').trim();
+            if (!trimmed) return;
+            const col = state.colleagues.find(c => c.id === colId);
+            if (col) {
+                col.name = trimmed;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function cycleColleagueAvatar(colId) {
+            const col = state.colleagues.find(c => c.id === colId);
+            if (!col) return;
+            const idx = COLLEAGUE_AVATARS.indexOf(col.avatar);
+            col.avatar = COLLEAGUE_AVATARS[(idx + 1) % COLLEAGUE_AVATARS.length];
+            saveState();
+            renderColleaguesManageList();
+            renderAll();
+        }
+
+        function deleteColleague(colId) {
+            if (state.colleagues.length <= 1) return;
+            state.colleagues = state.colleagues.filter(c => c.id !== colId);
+            state.records = state.records.filter(r => r.colleagueId !== colId);
+            delete state.activeTimers[colId];
+            if (state.activeColleagueId === colId) {
+                state.activeColleagueId = state.colleagues[0].id;
+            }
+            saveState();
+            renderColleaguesManageList();
+            renderAll();
+            showToast('已刪除同事及相關記錄', 'info');
+        }
+
+        // ==================== 6. 核心即時計時引擎（嚴格鎖定開始時間，無微調按鈕） ====================
+        function setCustomQuickCat(cat) {
+            state.ui.customQuickCat = getCat(cat);
+            saveState();
+            renderCustomQuickCatToggle();
+        }
+
+        function renderCustomQuickCatToggle() {
+            const cat = state.ui.customQuickCat || 'slacking';
+            const btnS = document.getElementById('custom-cat-slacking');
+            const btnW = document.getElementById('custom-cat-work');
+            if (!btnS || !btnW) return;
+            btnS.className = cat === 'slacking'
+                ? 'px-2.5 py-1 rounded-md text-[11px] font-black bg-slack text-white transition cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-charcoal hover:text-ink transition cursor-pointer';
+            btnW.className = cat === 'work'
+                ? 'px-2.5 py-1 rounded-md text-[11px] font-black bg-work text-white transition cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-charcoal hover:text-ink transition cursor-pointer';
+        }
+
+        function startPresetTimer(presetId) {
+            const preset = state.presets.find(p => p.id === presetId);
+            if (!preset) return;
+            startTimerInternal({
+                name: preset.name,
+                desc: preset.desc || '',
+                category: getCat(preset.category),
+                emoji: preset.emoji || (preset.category === 'work' ? '💼' : '🐍')
+            });
+        }
+
+        function startCustomQuick() {
+            const input = document.getElementById('custom-quick-name');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('請先輸入自訂動向名稱', 'error');
+                input.focus();
+                return;
+            }
+            const cat = state.ui.customQuickCat || 'slacking';
+            input.value = '';
+            startTimerInternal({
+                name,
+                desc: '',
+                category: cat,
+                emoji: cat === 'work' ? '💼' : '🐍'
+            });
+        }
+
+        function startTimerInternal({ name, desc, category, emoji, forcedStartTime = null, forcedStartMs = null }) {
+            const colId = state.activeColleagueId;
+            const nowMs = forcedStartMs ?? Date.now();
+            const today = getTodayStr();
+            const startTime = forcedStartTime ?? getNowTimeStr();
+
+            state.selectedDate = today;
+            state.activeTimers[colId] = {
+                date: today,
+                startTime,
+                startMs: nowMs,
+                name,
+                desc,
+                category: getCat(category),
+                emoji
+            };
+            saveState();
+            renderAll();
+            showToast(`▶ 已開錶記錄「${name}」(${startTime})`, getCat(category));
+        }
+
+        function setActiveCategory(cat) {
+            const timer = state.activeTimers[state.activeColleagueId];
+            if (!timer) return;
+            timer.category = getCat(cat);
+            saveState();
+            renderConsole();
+        }
+
+        function syncActiveTimerFields() {
+            const timer = state.activeTimers[state.activeColleagueId];
+            if (!timer) return;
+            timer.name = document.getElementById('active-name-input').value;
+            timer.desc = document.getElementById('active-desc-input').value;
+            saveState();
+        }
+
+        function saveActiveToPresets() {
+            const timer = state.activeTimers[state.activeColleagueId];
+            if (!timer) return;
+            const name = (timer.name || '').trim();
+            if (!name) {
+                showToast('請先輸入活動名稱', 'error');
+                return;
+            }
+            if (state.presets.some(p => p.name === name)) {
+                showToast(`「${name}」已經在預設清單內`, 'info');
+                return;
+            }
+            const cat = getCat(timer.category);
+            state.presets.push({
+                id: uid('p'),
+                emoji: cat === 'work' ? '💼' : '🐍',
+                name,
+                desc: (timer.desc || '').trim(),
+                category: cat
+            });
+            saveState();
+            renderAll();
+            showToast(`⭐ 已將「${name}」加入預設清單`, 'success');
+        }
+
+        function finishActiveTimer(nextPresetId = null) {
+            const colId = state.activeColleagueId;
+            const timer = state.activeTimers[colId];
+            if (!timer) return;
+
+            const name = (document.getElementById('active-name-input').value || timer.name || '').trim();
+            const desc = (document.getElementById('active-desc-input').value || timer.desc || '').trim();
+            if (!name) {
+                showToast('請輸入活動名稱再完成記錄', 'error');
+                return;
+            }
+
+            const nowMs = Date.now();
+            const startSec = timeToSec(timer.startTime);
+            let endTimeStr = getNowTimeStr();
+            let endSec = timeToSec(endTimeStr);
+
+            // 若跨午夜或同秒內按下完成，確保至少有 1 秒且不超 23:59:59
+            if (endSec <= startSec) {
+                endSec = Math.min(86399, startSec + Math.max(1, Math.round((nowMs - timer.startMs) / 1000)));
+                endTimeStr = secToTime(endSec);
+            }
+
+            const conflict = checkTimeOverlap(colId, timer.date, startSec, endSec);
+            if (conflict) {
+                showToast(`⚠️ 時段重疊！與「${conflict.name}」(${conflict.startTime}–${conflict.endTime}) 衝突，請先調整原有記錄。`, 'error');
+                return;
+            }
+
+            const newRec = {
+                id: uid('rec'),
+                colleagueId: colId,
+                date: timer.date,
+                startTime: timer.startTime,
+                endTime: endTimeStr,
+                name,
+                desc,
+                category: getCat(timer.category)
+            };
+
+            state.records.push(newRec);
+            delete state.activeTimers[colId];
+            state.selectedDate = timer.date;
+            saveState();
+
+            if (nextPresetId) {
+                const nextP = state.presets.find(p => p.id === nextPresetId);
+                if (nextP) {
+                    startTimerInternal({
+                        name: nextP.name,
+                        desc: nextP.desc || '',
+                        category: getCat(nextP.category),
+                        emoji: nextP.emoji,
+                        forcedStartTime: endTimeStr,
+                        forcedStartMs: nowMs
+                    });
+                    showToast(`⚡ 已記下「${name}」並無縫切換至「${nextP.name}」`, getCat(nextP.category));
+                    return;
+                }
+            }
+
+            renderAll();
+            showToast(`✅ 已記錄「${name}」(${formatDuration(endSec - startSec)})`, 'success');
+        }
+
+        function cancelActiveTimer() {
+            const colId = state.activeColleagueId;
+            if (!state.activeTimers[colId]) return;
+            delete state.activeTimers[colId];
+            saveState();
+            renderAll();
+            showToast('🗑️ 已放棄是次計時', 'info');
+        }
+
+        // ==================== 7. 手動補記 / 後期編輯彈窗 ====================
+        function openManualModal(prefillStart = null, prefillEnd = null) {
+            document.getElementById('record-modal-title').textContent = '➕ 手動補記時段';
+            document.getElementById('rec-id').value = '';
+            populateRecordColleagueSelect(state.activeColleagueId);
+            document.getElementById('rec-date').value = state.selectedDate;
+
+            if (prefillStart && prefillEnd) {
+                document.getElementById('rec-start').value = prefillStart;
+                document.getElementById('rec-end').value = prefillEnd;
+            } else {
+                const recs = getRecordsFor(state.activeColleagueId, state.selectedDate);
+                if (recs.length > 0) {
+                    const lastEnd = timeToSec(recs[recs.length - 1].endTime);
+                    const nextEnd = Math.min(86340, lastEnd + 900);
+                    document.getElementById('rec-start').value = secToTime(lastEnd);
+                    document.getElementById('rec-end').value = secToTime(Math.max(lastEnd + 60, nextEnd));
+                } else {
+                    document.getElementById('rec-start').value = `${state.workHours.start}:00`;
+                    document.getElementById('rec-end').value = secToTime(timeToSec(state.workHours.start) + 900);
+                }
+            }
+
+            document.getElementById('rec-name').value = '';
+            document.getElementById('rec-desc').value = '';
+            setRecordModalCat('slacking');
+            renderRecordPresetChips();
+            document.getElementById('rec-error-box').classList.add('hidden');
+            document.getElementById('rec-delete-btn').classList.add('hidden');
+            openModal('record-modal');
+        }
+
+        function openEditRecordModal(recId) {
+            const rec = state.records.find(r => r.id === recId);
+            if (!rec) return;
+            document.getElementById('record-modal-title').textContent = '✏️ 編輯行動記錄';
+            document.getElementById('rec-id').value = rec.id;
+            populateRecordColleagueSelect(rec.colleagueId);
+            document.getElementById('rec-date').value = rec.date;
+            document.getElementById('rec-start').value = rec.startTime;
+            document.getElementById('rec-end').value = rec.endTime;
+            document.getElementById('rec-name').value = rec.name;
+            document.getElementById('rec-desc').value = rec.desc || '';
+            setRecordModalCat(rec.category);
+            renderRecordPresetChips();
+            document.getElementById('rec-error-box').classList.add('hidden');
+            document.getElementById('rec-delete-btn').classList.remove('hidden');
+            openModal('record-modal');
+        }
+
+        function populateRecordColleagueSelect(selectedId) {
+            const sel = document.getElementById('rec-colleague');
+            sel.innerHTML = state.colleagues.map(c =>
+                `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${escapeHtml(c.avatar || '🐍')} ${escapeHtml(c.name)}</option>`
+            ).join('');
+        }
+
+        function setRecordModalCat(cat) {
+            const c = getCat(cat);
+            document.getElementById('rec-category').value = c;
+            const btnS = document.getElementById('rec-cat-btn-slacking');
+            const btnW = document.getElementById('rec-cat-btn-work');
+            btnS.className = c === 'slacking'
+                ? 'py-2 rounded-xl text-xs font-black border-[1.5px] bg-slack text-white border-slack transition cursor-pointer'
+                : 'py-2 rounded-xl text-xs font-bold border-[1.5px] bg-canvas text-charcoal border-line hover:border-slack transition cursor-pointer';
+            btnW.className = c === 'work'
+                ? 'py-2 rounded-xl text-xs font-black border-[1.5px] bg-work text-white border-work transition cursor-pointer'
+                : 'py-2 rounded-xl text-xs font-bold border-[1.5px] bg-canvas text-charcoal border-line hover:border-work transition cursor-pointer';
+        }
+
+        function renderRecordPresetChips() {
+            const wrap = document.getElementById('rec-presets-chips');
+            wrap.innerHTML = state.presets.map(p => {
+                const isWork = getCat(p.category) === 'work';
+                const cls = isWork
+                    ? 'bg-work-light border-work-border text-work-dark hover:bg-work hover:text-white'
+                    : 'bg-slack-light border-slack-border text-slack-dark hover:bg-slack hover:text-white';
+                return `<button type="button" onclick="applyPresetToRecordModal('${p.id}')"
+                    class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition cursor-pointer ${cls}">
+                    ${escapeHtml(p.emoji)} ${escapeHtml(p.name)}
+                </button>`;
+            }).join('');
+        }
+
+        function applyPresetToRecordModal(presetId) {
+            const p = state.presets.find(x => x.id === presetId);
+            if (!p) return;
+            document.getElementById('rec-name').value = p.name;
+            if (!document.getElementById('rec-desc').value.trim()) {
+                document.getElementById('rec-desc').value = p.desc || '';
+            }
+            setRecordModalCat(p.category);
+        }
+
+        function normalizeTimeInput(val) {
+            if (!val) return '00:00:00';
+            const parts = val.split(':');
+            if (parts.length === 2) return `${pad2(parts[0])}:${pad2(parts[1])}:00`;
+            return `${pad2(parts[0])}:${pad2(parts[1])}:${pad2(parts[2])}`;
+        }
+
+        function saveRecordModal(e) {
+            e.preventDefault();
+            const recId = document.getElementById('rec-id').value;
+            const colId = document.getElementById('rec-colleague').value;
+            const dateStr = document.getElementById('rec-date').value;
+            const startTime = normalizeTimeInput(document.getElementById('rec-start').value);
+            const endTime = normalizeTimeInput(document.getElementById('rec-end').value);
+            const name = document.getElementById('rec-name').value.trim();
+            const desc = document.getElementById('rec-desc').value.trim();
+            const category = getCat(document.getElementById('rec-category').value);
+            const errBox = document.getElementById('rec-error-box');
+
+            const startSec = timeToSec(startTime);
+            const endSec = timeToSec(endTime);
+            if (endSec <= startSec) {
+                errBox.textContent = '⚠️ 結束時間必須遲於開始時間。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (!name) {
+                errBox.textContent = '⚠️ 請填寫活動名稱。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const conflict = checkTimeOverlap(colId, dateStr, startSec, endSec, recId || null);
+            if (conflict) {
+                errBox.textContent = `🚫 時段重疊無法儲存！所輸入的 ${startTime}–${endTime} 與現有記錄「${conflict.name}」(${conflict.startTime}–${conflict.endTime}) 重疊。`;
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (recId) {
+                const idx = state.records.findIndex(r => r.id === recId);
+                if (idx >= 0) {
+                    state.records[idx] = { id: recId, colleagueId: colId, date: dateStr, startTime, endTime, name, desc, category };
+                }
+                showToast(`✏️ 已更新記錄「${name}」`, 'success');
+            } else {
+                state.records.push({ id: uid('rec'), colleagueId: colId, date: dateStr, startTime, endTime, name, desc, category });
+                showToast(`➕ 已補記「${name}」(${formatDuration(endSec - startSec)})`, 'success');
+            }
+
+            state.activeColleagueId = colId;
+            state.selectedDate = dateStr;
+            saveState();
+            closeModal('record-modal');
+            renderAll();
+        }
+
+        function deleteRecordFromModal() {
+            const recId = document.getElementById('rec-id').value;
+            if (!recId) return;
+            state.records = state.records.filter(r => r.id !== recId);
+            saveState();
+            closeModal('record-modal');
+            renderAll();
+            showToast('🗑️ 已刪除該筆記錄', 'info');
+        }
+
+        function openClearDayConfirm() {
+            const col = getActiveColleague();
+            const count = getRecordsFor(col.id, state.selectedDate).length;
+            if (count === 0) {
+                showToast('當日目前沒有可清空的記錄', 'info');
+                return;
+            }
+            document.getElementById('clear-confirm-desc').textContent =
+                `將會永久刪除「${col.name}」於 ${state.selectedDate} 的全部 ${count} 筆行動記錄。`;
+            openModal('clear-confirm-modal');
+        }
+
+        function executeClearDay() {
+            const colId = state.activeColleagueId;
+            const dateStr = state.selectedDate;
+            state.records = state.records.filter(r => !(r.colleagueId === colId && r.date === dateStr));
+            saveState();
+            closeModal('clear-confirm-modal');
+            renderAll();
+            showToast('🗑️ 已清空當日所有記錄', 'info');
+        }
+
+        // ==================== 8. 管理預設動向彈窗 ====================
+        function openPresetsModal() {
+            renderPresetsManageList();
+            openModal('presets-modal');
+        }
+
+        function renderPresetsManageList() {
+            const wrap = document.getElementById('presets-manage-list');
+            wrap.innerHTML = state.presets.map(p => {
+                const isWork = getCat(p.category) === 'work';
+                const borderCls = isWork ? 'border-work-border bg-work-light/40' : 'border-slack-border bg-slack-light/40';
+                return `
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border ${borderCls}">
+                        <input type="text" value="${escapeHtml(p.emoji)}" maxlength="4"
+                            onchange="updatePresetField('${p.id}', 'emoji', this.value)"
+                            class="sm:col-span-1 bento-input px-1 py-1 text-center text-xs font-bold">
+                        <input type="text" value="${escapeHtml(p.name)}"
+                            onchange="updatePresetField('${p.id}', 'name', this.value)"
+                            class="sm:col-span-3 bento-input px-2 py-1 text-xs font-extrabold">
+                        <input type="text" value="${escapeHtml(p.desc || '')}" placeholder="預設描述..."
+                            onchange="updatePresetField('${p.id}', 'desc', this.value)"
+                            class="sm:col-span-4 bento-input px-2 py-1 text-xs">
+                        <select onchange="updatePresetField('${p.id}', 'category', this.value)"
+                            class="sm:col-span-3 bento-input px-2 py-1 text-xs font-extrabold">
+                            <option value="slacking" ${!isWork ? 'selected' : ''}>🐍 蛇王（紅）</option>
+                            <option value="work" ${isWork ? 'selected' : ''}>💼 正經工作（藍）</option>
+                        </select>
+                        <button type="button" onclick="deletePreset('${p.id}')"
+                            class="sm:col-span-1 py-1 rounded-lg text-xs font-extrabold text-slack hover:bg-slack-light transition cursor-pointer">
+                            刪除
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addNewPreset(e) {
+            e.preventDefault();
+            const emoji = document.getElementById('np-emoji').value.trim() || '📌';
+            const name = document.getElementById('np-name').value.trim();
+            const desc = document.getElementById('np-desc').value.trim();
+            const category = getCat(document.getElementById('np-cat').value);
+            if (!name) return;
+            state.presets.push({ id: uid('p'), emoji, name, desc, category });
+            document.getElementById('np-name').value = '';
+            document.getElementById('np-desc').value = '';
+            saveState();
+            renderPresetsManageList();
+            renderAll();
+            showToast(`已新增預設動向「${emoji} ${name}」`, 'success');
+        }
+
+        function updatePresetField(id, field, val) {
+            const p = state.presets.find(x => x.id === id);
+            if (!p) return;
+            p[field] = field === 'category' ? getCat(val) : val.trim();
+            saveState();
+            renderPresetsManageList();
+            renderAll();
+        }
+
+        function deletePreset(id) {
+            state.presets = state.presets.filter(p => p.id !== id);
+            saveState();
+            renderPresetsManageList();
+            renderAll();
+        }
+
+        function resetPresetsToDefault() {
+            state.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
+            saveState();
+            renderPresetsManageList();
+            renderAll();
+            showToast('🔄 已恢復全部 20 項內置預設動向', 'success');
+        }
+
+        // ==================== 9. 統計計算引擎 ====================
+        function computeStats(colId, dateStr) {
+            const recs = getRecordsFor(colId, dateStr);
+            const workBudgetSec = getWorkSecondsBudget();
+            const whStartSec = timeToSec(state.workHours.start);
+            const whEndSec = timeToSec(state.workHours.end);
+
+            let totalSec = 0;
+            let slackSec = 0;
+            let workSec = 0;
+            let slackCount = 0;
+            let workCount = 0;
+            let longestSlack = null;
+            let longestWork = null;
+
+            const activityMap = new Map();
+            const hourlyMap = new Map();
+
+            const minHour = Math.min(Math.floor(whStartSec / 3600), ...recs.map(r => Math.floor(timeToSec(r.startTime) / 3600)));
+            const maxHour = Math.max(Math.floor((whEndSec - 1) / 3600), ...recs.map(r => Math.floor(Math.max(0, timeToSec(r.endTime) - 1) / 3600)));
+            for (let h = minHour; h <= maxHour; h++) {
+                hourlyMap.set(h, { hour: h, slacking: 0, work: 0 });
+            }
+
+            for (const rec of recs) {
+                const s = timeToSec(rec.startTime);
+                const e = timeToSec(rec.endTime);
+                const dur = Math.max(0, e - s);
+                const cat = getCat(rec.category);
+                totalSec += dur;
+
+                if (cat === 'slacking') {
+                    slackSec += dur;
+                    slackCount++;
+                    if (!longestSlack || dur > longestSlack.dur) longestSlack = { ...rec, dur };
+                } else {
+                    workSec += dur;
+                    workCount++;
+                    if (!longestWork || dur > longestWork.dur) longestWork = { ...rec, dur };
+                }
+
+                const actKey = `${cat}::${rec.name}`;
+                if (!activityMap.has(actKey)) {
+                    activityMap.set(actKey, {
+                        key: actKey,
+                        name: rec.name,
+                        category: cat,
+                        emoji: findPresetEmoji(rec.name, cat),
+                        sec: 0,
+                        count: 0,
+                        maxSec: 0
+                    });
+                }
+                const entry = activityMap.get(actKey);
+                entry.sec += dur;
+                entry.count += 1;
+                if (dur > entry.maxSec) entry.maxSec = dur;
+
+                // 精準拆分跨小時記錄到每個整點區間
+                let cur = s;
+                while (cur < e) {
+                    const h = Math.floor(cur / 3600);
+                    const nextBoundary = Math.min(e, (h + 1) * 3600);
+                    if (!hourlyMap.has(h)) hourlyMap.set(h, { hour: h, slacking: 0, work: 0 });
+                    hourlyMap.get(h)[cat] += (nextBoundary - cur);
+                    cur = nextBoundary;
+                }
+            }
+
+            const activities = Array.from(activityMap.values()).sort((a, b) => b.sec - a.sec);
+            const hourly = Array.from(hourlyMap.values()).sort((a, b) => a.hour - b.hour);
+
+            let peakSlackHour = null;
+            for (const hObj of hourly) {
+                if (hObj.slacking > 0 && (!peakSlackHour || hObj.slacking > peakSlackHour.slacking)) {
+                    peakSlackHour = hObj;
+                }
+            }
+
+            const slackPctOfWork = workBudgetSec > 0 ? (slackSec / workBudgetSec) * 100 : 0;
+            const workPctOfWork = workBudgetSec > 0 ? (workSec / workBudgetSec) * 100 : 0;
+            const slackPctOfRecorded = totalSec > 0 ? (slackSec / totalSec) * 100 : 0;
+            const workPctOfRecorded = totalSec > 0 ? (workSec / totalSec) * 100 : 0;
+            const coveragePct = workBudgetSec > 0 ? Math.min(100, (totalSec / workBudgetSec) * 100) : 0;
+            const rank = getRankInfo(slackPctOfWork, recs.length > 0);
+
+            return {
+                recs,
+                workBudgetSec,
+                totalSec,
+                slackSec,
+                workSec,
+                slackCount,
+                workCount,
+                longestSlack,
+                longestWork,
+                activities,
+                hourly,
+                peakSlackHour,
+                slackPctOfWork,
+                workPctOfWork,
+                slackPctOfRecorded,
+                workPctOfRecorded,
+                coveragePct,
+                rank
+            };
+        }
+
+        // ==================== 10. UI 分頁與總渲染引擎 ====================
+        function setMainTab(tab) {
+            state.ui.mainTab = tab;
+            saveState();
+            renderTabsVisibility();
+        }
+
+        function setMobileTab(tab) {
+            state.ui.mobileTab = tab;
+            if (tab !== 'console') state.ui.mainTab = tab;
+            saveState();
+            renderTabsVisibility();
+        }
+
+        function setTimelineFilter(filter) {
+            state.ui.timelineFilter = filter;
+            saveState();
+            renderFilledBlockTimeline();
+        }
+
+        function toggleShowGaps() {
+            state.ui.showGaps = document.getElementById('toggle-show-gaps').checked;
+            saveState();
+            renderFilledBlockTimeline();
+        }
+
+        function setBlockDensity(density) {
+            state.ui.blockDensity = density;
+            saveState();
+            renderFilledBlockTimeline();
+        }
+
+        function handleFocusChange() {
+            state.ui.focusActivity = document.getElementById('focus-activity-select').value;
+            saveState();
+            renderAnalyticsAndQuickStats();
+        }
+
+        function renderTabsVisibility() {
+            const isDesktop = window.innerWidth >= 1024;
+            const mainTab = state.ui.mainTab || 'timeline';
+            const mobileTab = state.ui.mobileTab || 'console';
+
+            const consoleEl = document.getElementById('panel-console');
+            const tabTimeline = document.getElementById('tab-timeline');
+            const tabAnalytics = document.getElementById('tab-analytics');
+            const tabCompare = document.getElementById('tab-compare');
+
+            if (isDesktop) {
+                consoleEl.classList.remove('hidden');
+                tabTimeline.classList.toggle('hidden', mainTab !== 'timeline');
+                tabAnalytics.classList.toggle('hidden', mainTab !== 'analytics');
+                tabCompare.classList.toggle('hidden', mainTab !== 'compare');
+            } else {
+                consoleEl.classList.toggle('hidden', mobileTab !== 'console');
+                tabTimeline.classList.toggle('hidden', mobileTab !== 'timeline');
+                tabAnalytics.classList.toggle('hidden', mobileTab !== 'analytics');
+                tabCompare.classList.toggle('hidden', mobileTab !== 'compare');
+            }
+
+            document.querySelectorAll('[data-maintab]').forEach(btn => {
+                const active = btn.getAttribute('data-maintab') === mainTab;
+                btn.className = active
+                    ? 'px-4 py-2 rounded-xl text-xs font-black bg-ink text-white shadow-sm transition cursor-pointer'
+                    : 'px-4 py-2 rounded-xl text-xs font-extrabold text-charcoal hover:text-ink hover:bg-canvas transition cursor-pointer';
+            });
+
+            document.querySelectorAll('[data-mtab]').forEach(btn => {
+                const active = btn.getAttribute('data-mtab') === mobileTab;
+                btn.className = active
+                    ? 'py-1.5 text-[11px] font-black rounded-lg bg-ink text-white shadow-sm transition cursor-pointer'
+                    : 'py-1.5 text-[11px] font-extrabold rounded-lg text-charcoal transition cursor-pointer';
+            });
+        }
+
+        function renderHeader() {
+            const wh = state.workHours;
+            const budgetSec = getWorkSecondsBudget();
+            document.getElementById('work-hours-pill-text').textContent =
+                `上班 ${wh.start}–${wh.end} (${formatDurationShort(budgetSec)}${wh.deductLunch ? '·扣午膳' : ''})`;
+            document.getElementById('global-date-picker').value = state.selectedDate;
+
+            const bar = document.getElementById('colleague-tabs-bar');
+            bar.innerHTML = state.colleagues.map(c => {
+                const isActive = c.id === state.activeColleagueId;
+                const count = getRecordsFor(c.id, state.selectedDate).length;
+                const liveTimer = state.activeTimers[c.id];
+                let liveBadge = '';
+                if (liveTimer) {
+                    const elapsed = Math.max(0, Math.floor((Date.now() - liveTimer.startMs) / 1000));
+                    const isWork = getCat(liveTimer.category) === 'work';
+                    liveBadge = `<span data-col-live="${c.id}" class="font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[10px] font-black ${isWork ? 'bg-work text-white' : 'bg-slack text-white'}">${formatClockHMS(elapsed)}</span>`;
+                }
+                return `
+                    <button onclick="selectColleague('${c.id}')"
+                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border-[1.5px] transition cursor-pointer shrink-0 ${
+                            isActive
+                                ? 'bg-ink text-white border-ink shadow-sm'
+                                : 'bg-card text-ink border-line hover:border-ink'
+                        }">
+                        <span>${escapeHtml(c.avatar || '🐍')}</span>
+                        <span>${escapeHtml(c.name)}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${isActive ? 'bg-white/20 text-white' : 'bg-canvas text-charcoal'}">${count}</span>
+                        ${liveBadge}
+                    </button>
+                `;
+            }).join('');
+
+            const st = computeStats(state.activeColleagueId, state.selectedDate);
+            document.getElementById('header-rank-capsule').innerHTML = `
+                <span>${st.rank.emoji}</span>
+                <span>${st.rank.title}</span>
+                <span class="font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-full bg-white/80 text-slack-dark">蛇王 ${st.slackPctOfWork.toFixed(1)}%</span>
+            `;
+        }
+
+        function renderConsole() {
+            const col = getActiveColleague();
+            const timer = state.activeTimers[col.id];
+            const idleEl = document.getElementById('console-idle');
+            const activeEl = document.getElementById('console-active');
+
+            if (!timer) {
+                idleEl.classList.remove('hidden');
+                activeEl.classList.add('hidden');
+                document.getElementById('idle-target-name').textContent = `${col.avatar || '🐍'} ${col.name}`;
+
+                const slackingPresets = state.presets.filter(p => getCat(p.category) === 'slacking');
+                const workPresets = state.presets.filter(p => getCat(p.category) === 'work');
+
+                document.getElementById('idle-presets-slacking').innerHTML = slackingPresets.map(p => `
+                    <button onclick="startPresetTimer('${p.id}')" title="${escapeHtml(p.desc || p.name)}"
+                        class="keycap-btn keycap-slack flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white border-[1.5px] border-slack-border hover:bg-slack hover:text-white text-ink text-left transition cursor-pointer group">
+                        <span class="text-base leading-none shrink-0">${escapeHtml(p.emoji)}</span>
+                        <span class="text-xs font-extrabold truncate">${escapeHtml(p.name)}</span>
+                    </button>
+                `).join('') || '<div class="col-span-2 text-xs text-charcoal py-2 text-center">未設定蛇王預設</div>';
+
+                document.getElementById('idle-presets-work').innerHTML = workPresets.map(p => `
+                    <button onclick="startPresetTimer('${p.id}')" title="${escapeHtml(p.desc || p.name)}"
+                        class="keycap-btn keycap-work flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white border-[1.5px] border-work-border hover:bg-work hover:text-white text-ink text-left transition cursor-pointer group">
+                        <span class="text-base leading-none shrink-0">${escapeHtml(p.emoji)}</span>
+                        <span class="text-xs font-extrabold truncate">${escapeHtml(p.name)}</span>
+                    </button>
+                `).join('') || '<div class="col-span-2 text-xs text-charcoal py-2 text-center">未設定工作預設</div>';
+
+                renderCustomQuickCatToggle();
+            } else {
+                idleEl.classList.add('hidden');
+                activeEl.classList.remove('hidden');
+
+                const isWork = getCat(timer.category) === 'work';
+                activeEl.classList.toggle('active-glow-work', isWork);
+                activeEl.classList.toggle('active-glow-slack', !isWork);
+
+                document.getElementById('active-stripe-bar').className = `h-2 animated-stripes ${isWork ? 'bg-work' : 'bg-slack'}`;
+                document.getElementById('active-header-banner').className = `text-white px-4 py-3 flex items-center justify-between gap-2 ${isWork ? 'bg-work' : 'bg-slack'}`;
+                document.getElementById('active-status-label').textContent = isWork
+                    ? `💼 正經專注中：正在記錄 ${col.name}`
+                    : `🚨 雷達鎖定：發現 ${col.name} 蛇王跡象！`;
+
+                document.getElementById('active-timer-box').className =
+                    `border-[1.5px] rounded-2xl p-3.5 flex items-center justify-between gap-2 ${isWork ? 'bg-work-light border-work-border' : 'bg-slack-light border-slack-border'}`;
+                document.getElementById('active-elapsed-label').className = `text-[11px] font-extrabold ${isWork ? 'text-work-dark' : 'text-slack-dark'}`;
+                document.getElementById('active-start-badge').className = `bg-card border-[1.5px] rounded-xl px-3 py-2 text-right shrink-0 ${isWork ? 'border-work-border' : 'border-slack-border'}`;
+                document.getElementById('active-start-caption').className = `text-[10px] font-extrabold ${isWork ? 'text-work-dark' : 'text-slack-dark'}`;
+                document.getElementById('active-start-display').textContent = timer.startTime;
+
+                const btnS = document.getElementById('active-cat-btn-slacking');
+                const btnW = document.getElementById('active-cat-btn-work');
+                btnS.className = !isWork
+                    ? 'py-2 rounded-xl text-xs font-black border-[1.5px] bg-slack text-white border-slack transition cursor-pointer'
+                    : 'py-2 rounded-xl text-xs font-bold border-[1.5px] bg-canvas text-charcoal border-line hover:border-slack transition cursor-pointer';
+                btnW.className = isWork
+                    ? 'py-2 rounded-xl text-xs font-black border-[1.5px] bg-work text-white border-work transition cursor-pointer'
+                    : 'py-2 rounded-xl text-xs font-bold border-[1.5px] bg-canvas text-charcoal border-line hover:border-work transition cursor-pointer';
+
+                const nameInput = document.getElementById('active-name-input');
+                const descInput = document.getElementById('active-desc-input');
+                if (document.activeElement !== nameInput) nameInput.value = timer.name || '';
+                if (document.activeElement !== descInput) descInput.value = timer.desc || '';
+
+                const finishBtn = document.getElementById('active-finish-btn');
+                finishBtn.className = `keycap-btn flex-1 py-2.5 rounded-xl text-white text-sm font-black cursor-pointer ${isWork ? 'keycap-work bg-work' : 'keycap-slack bg-slack'}`;
+
+                // 一鍵無縫轉場列
+                document.getElementById('seamless-switch-strip').innerHTML = state.presets.map(p => {
+                    const pWork = getCat(p.category) === 'work';
+                    const cls = pWork
+                        ? 'bg-work-light border-work-border text-work-dark hover:bg-work hover:text-white'
+                        : 'bg-slack-light border-slack-border text-slack-dark hover:bg-slack hover:text-white';
+                    return `
+                        <button onclick="finishActiveTimer('${p.id}')" title="結束目前並立即開始：${escapeHtml(p.name)}"
+                            class="shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${cls}">
+                            ${escapeHtml(p.emoji)} ${escapeHtml(p.name)}
+                        </button>
+                    `;
+                }).join('');
+
+                updateLiveClocks();
+            }
+        }
+
+        // ==================== 11. 一格格填色積木時間軸（自動撐高、零重疊） ====================
+        function renderFilledBlockTimeline() {
+            const colId = state.activeColleagueId;
+            const dateStr = state.selectedDate;
+            const recs = getRecordsFor(colId, dateStr);
+            const liveTimer = state.activeTimers[colId];
+            const filter = state.ui.timelineFilter || 'all';
+            const showGaps = state.ui.showGaps !== false;
+            const compact = state.ui.blockDensity === 'compact';
+
+            // 更新按鈕狀態
+            document.getElementById('toggle-show-gaps').checked = showGaps;
+            document.querySelectorAll('[data-tlfilter]').forEach(btn => {
+                const active = btn.getAttribute('data-tlfilter') === filter;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-md text-[11px] font-black bg-ink text-white transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-charcoal hover:text-ink transition cursor-pointer';
+            });
+            document.querySelectorAll('[data-density]').forEach(btn => {
+                const active = btn.getAttribute('data-density') === state.ui.blockDensity;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-md text-[11px] font-black bg-ink text-white transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-charcoal hover:text-ink transition cursor-pointer';
+            });
+
+            // 1. 頂部比例縮略條
+            const whStart = timeToSec(state.workHours.start);
+            const whEnd = timeToSec(state.workHours.end);
+            let rangeStart = whStart;
+            let rangeEnd = whEnd;
+            for (const r of recs) {
+                rangeStart = Math.min(rangeStart, timeToSec(r.startTime));
+                rangeEnd = Math.max(rangeEnd, timeToSec(r.endTime));
+            }
+            if (liveTimer && liveTimer.date === dateStr) {
+                rangeStart = Math.min(rangeStart, timeToSec(liveTimer.startTime));
+                rangeEnd = Math.max(rangeEnd, timeToSec(getNowTimeStr()));
+            }
+            const totalSpan = Math.max(60, rangeEnd - rangeStart);
+
+            document.getElementById('overview-bar-range').textContent = `${secToHM(rangeStart)} – ${secToHM(rangeEnd)}`;
+
+            let barHtml = '';
+            for (const r of recs) {
+                const s = timeToSec(r.startTime);
+                const e = timeToSec(r.endTime);
+                const leftPct = ((s - rangeStart) / totalSpan) * 100;
+                const widthPct = Math.max(0.45, ((e - s) / totalSpan) * 100);
+                const isWork = getCat(r.category) === 'work';
+                barHtml += `<div onclick="openEditRecordModal('${r.id}')" title="${escapeHtml(r.name)} (${r.startTime}–${r.endTime})"
+                    style="left:${leftPct}%;width:${widthPct}%;"
+                    class="absolute top-0 bottom-0 cursor-pointer border-r border-white/60 transition hover:brightness-110 ${isWork ? 'bg-work' : 'bg-slack'}"></div>`;
+            }
+            if (liveTimer && liveTimer.date === dateStr) {
+                const s = timeToSec(liveTimer.startTime);
+                const e = Math.max(s + 1, timeToSec(getNowTimeStr()));
+                const leftPct = ((s - rangeStart) / totalSpan) * 100;
+                const widthPct = Math.max(0.6, ((e - s) / totalSpan) * 100);
+                const isWork = getCat(liveTimer.category) === 'work';
+                barHtml += `<div style="left:${leftPct}%;width:${widthPct}%;"
+                    class="absolute top-0 bottom-0 animated-stripes ${isWork ? 'bg-work/80' : 'bg-slack/80'}"></div>`;
+            }
+            // 今日現在時間紅線
+            if (dateStr === getTodayStr()) {
+                const nowSec = timeToSec(getNowTimeStr());
+                if (nowSec >= rangeStart && nowSec <= rangeEnd) {
+                    const nowPct = ((nowSec - rangeStart) / totalSpan) * 100;
+                    barHtml += `<div style="left:${nowPct}%;" class="absolute top-0 bottom-0 w-0.5 bg-amberx-bright shadow z-10"></div>`;
+                }
+            }
+            document.getElementById('overview-bar-track').innerHTML = barHtml;
+
+            const tickCount = 6;
+            const ticks = [];
+            for (let i = 0; i <= tickCount; i++) {
+                ticks.push(`<span>${secToHM(rangeStart + (totalSpan * i) / tickCount)}</span>`);
+            }
+            document.getElementById('overview-bar-ticks').innerHTML = ticks.join('');
+
+            // 2. 主體：一格格填色積木（永不重疊、自動隨文字內容撐開）
+            const container = document.getElementById('filled-blocks-container');
+            const filteredRecs = recs.filter(r => filter === 'all' || getCat(r.category) === filter);
+            const items = [];
+
+            if (filter === 'all' && showGaps) {
+                let cursor = whStart;
+                for (const r of recs) {
+                    const s = timeToSec(r.startTime);
+                    const e = timeToSec(r.endTime);
+                    if (s - cursor >= 60) {
+                        items.push({ type: 'gap', startSec: cursor, endSec: s });
+                    }
+                    items.push({ type: 'record', rec: r });
+                    cursor = Math.max(cursor, e);
+                }
+                // 若有進行中的 LIVE 計時
+                if (liveTimer && liveTimer.date === dateStr) {
+                    const ls = timeToSec(liveTimer.startTime);
+                    if (ls - cursor >= 60) {
+                        items.push({ type: 'gap', startSec: cursor, endSec: ls });
+                    }
+                    items.push({ type: 'live', timer: liveTimer });
+                    cursor = Math.max(cursor, timeToSec(getNowTimeStr()));
+                }
+                if (whEnd - cursor >= 60 && recs.length > 0) {
+                    items.push({ type: 'gap', startSec: cursor, endSec: whEnd });
+                }
+            } else {
+                for (const r of filteredRecs) items.push({ type: 'record', rec: r });
+                if (liveTimer && liveTimer.date === dateStr && (filter === 'all' || getCat(liveTimer.category) === filter)) {
+                    items.push({ type: 'live', timer: liveTimer });
+                }
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="rounded-2xl border-2 border-dashed border-line bg-canvas/70 p-8 text-center space-y-2.5">
+                        <div class="text-3xl">🕵️‍♂️</div>
+                        <div class="text-sm font-black text-ink">呢日仲未有任何動向記錄</div>
+                        <div class="text-xs font-bold text-charcoal">可以喺左邊一按預設按鈕即刻開錶，或者按右上角「🎭 示範數據」體驗完整效果！</div>
+                        <div class="pt-1 flex justify-center gap-2">
+                            <button onclick="openManualModal()" class="keycap-btn keycap-dark px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">➕ 手動補記</button>
+                            <button onclick="loadDemoData()" class="keycap-btn px-3.5 py-1.5 rounded-xl bg-card border border-line text-ink text-xs font-extrabold cursor-pointer">🎭 載入示範</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                if (item.type === 'gap') {
+                    const dur = item.endSec - item.startSec;
+                    const sStr = secToTime(item.startSec);
+                    const eStr = secToTime(item.endSec);
+                    return `
+                        <button type="button" onclick="openManualModal('${sStr}', '${eStr}')"
+                            class="w-full flex items-center justify-between gap-2 px-3.5 ${compact ? 'py-1.5' : 'py-2'} rounded-xl border border-dashed border-stone-300 bg-canvas/70 hover:bg-amberx-light/50 hover:border-amberx-border text-left transition cursor-pointer group">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-mono text-[11px] font-bold text-stone-500 tabular-nums">${sStr.slice(0,5)} – ${eStr.slice(0,5)}</span>
+                                <span class="text-[11px] font-bold text-stone-500 group-hover:text-amberx-dark">空檔未記錄（${formatDuration(dur)}）</span>
+                            </div>
+                            <span class="text-[11px] font-extrabold text-stone-500 group-hover:text-ink shrink-0">＋ 點擊補記</span>
+                        </button>
+                    `;
+                }
+
+                if (item.type === 'live') {
+                    const t = item.timer;
+                    const isWork = getCat(t.category) === 'work';
+                    const elapsed = Math.max(0, Math.floor((Date.now() - t.startMs) / 1000));
+                    return `
+                        <div class="rounded-2xl border-2 ${isWork ? 'border-work bg-work-light live-stripes-work' : 'border-slack bg-slack-light live-stripes-slack'} ${compact ? 'p-3' : 'p-3.5'} shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black text-white ${isWork ? 'bg-work' : 'bg-slack'} animate-pulse">● LIVE</span>
+                                    <span class="font-mono text-xs font-black text-ink tabular-nums">${t.startTime} – 進行中</span>
+                                    <span class="text-sm font-black text-ink truncate">${escapeHtml(findPresetEmoji(t.name, t.category))} ${escapeHtml(t.name)}</span>
+                                </div>
+                                <span data-live-block-timer class="font-mono text-xs font-black tabular-nums px-2.5 py-1 rounded-lg bg-white border ${isWork ? 'border-work-border text-work-dark' : 'border-slack-border text-slack-dark'}">
+                                    ${formatClockHMS(elapsed)}
+                                </span>
+                            </div>
+                            ${t.desc ? `<div class="mt-1.5 text-xs font-medium text-charcoal leading-relaxed">${escapeHtml(t.desc)}</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                const r = item.rec;
+                const dur = Math.max(0, timeToSec(r.endTime) - timeToSec(r.startTime));
+                const isWork = getCat(r.category) === 'work';
+                const emoji = findPresetEmoji(r.name, r.category);
+                // 依持續時間給予輕微視覺層次，同時永不裁切文字
+                const padCls = compact ? 'px-3 py-2' : (dur >= 1800 ? 'px-4 py-3.5' : 'px-3.5 py-2.5');
+                const blockTheme = isWork
+                    ? 'bg-work-light/90 border-work-border hover:border-work border-l-[6px] border-l-work'
+                    : 'bg-slack-light/90 border-slack-border hover:border-slack border-l-[6px] border-l-slack';
+
+                return `
+                    <div onclick="openEditRecordModal('${r.id}')"
+                        class="rounded-xl border-[1.5px] ${blockTheme} ${padCls} transition cursor-pointer hover:shadow-md">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                <span class="font-mono text-xs font-black tabular-nums px-2 py-0.5 rounded-md bg-white/90 border ${isWork ? 'border-work-border text-work-dark' : 'border-slack-border text-slack-dark'}">
+                                    ${r.startTime.slice(0,5)}–${r.endTime.slice(0,5)}
+                                </span>
+                                <span class="text-sm font-black text-ink">${escapeHtml(emoji)} ${escapeHtml(r.name)}</span>
+                                <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isWork ? 'bg-work text-white' : 'bg-slack text-white'}">
+                                    ${isWork ? '正經' : '蛇王'}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="font-mono text-xs font-black tabular-nums ${isWork ? 'text-work-dark' : 'text-slack-dark'}">
+                                    ${formatDuration(dur)}
+                                </span>
+                                <span class="text-[11px] font-bold text-stone-400">✎</span>
+                            </div>
+                        </div>
+                        ${r.desc ? `<p class="mt-1.5 text-xs font-medium text-charcoal leading-relaxed break-words">${escapeHtml(r.desc)}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 12. 專業統計分析、SVG 圖表與同事對比 ====================
+        function renderAnalyticsAndQuickStats() {
+            const colId = state.activeColleagueId;
+            const st = computeStats(colId, state.selectedDate);
+
+            // 左欄今日速覽卡
+            document.getElementById('quick-work-label').textContent = `基準：${formatDuration(st.workBudgetSec)}`;
+            document.getElementById('quick-slack-time').textContent = formatDuration(st.slackSec);
+            document.getElementById('quick-work-time').textContent = formatDuration(st.workSec);
+            document.getElementById('quick-slack-pct').textContent = `${st.slackPctOfWork.toFixed(1)}%`;
+
+            // 6 大核心 KPI 指標卡
+            const kpis = [
+                {
+                    label: '🐍 總蛇王時長',
+                    val: formatDuration(st.slackSec),
+                    sub: `佔上班工時 ${st.slackPctOfWork.toFixed(1)}% · 共 ${st.slackCount} 次`,
+                    cls: 'bg-slack-light border-slack-border text-slack-dark'
+                },
+                {
+                    label: '💼 總正經工作時長',
+                    val: formatDuration(st.workSec),
+                    sub: `佔上班工時 ${st.workPctOfWork.toFixed(1)}% · 共 ${st.workCount} 次`,
+                    cls: 'bg-work-light border-work-border text-work-dark'
+                },
+                {
+                    label: '🔥 蛇王／總記錄比例',
+                    val: `${st.slackPctOfRecorded.toFixed(1)}%`,
+                    sub: `已追蹤總時長 ${formatDuration(st.totalSec)}（覆蓋率 ${st.coveragePct.toFixed(1)}%）`,
+                    cls: 'bg-amberx-light border-amberx-border text-amberx-dark'
+                },
+                {
+                    label: '🏆 最長單次蛇王',
+                    val: st.longestSlack ? formatDuration(st.longestSlack.dur) : '無記錄',
+                    sub: st.longestSlack ? `${st.longestSlack.name} (${st.longestSlack.startTime.slice(0,5)}–${st.longestSlack.endTime.slice(0,5)})` : '今日表現克制',
+                    cls: 'bg-card border-line text-ink'
+                },
+                {
+                    label: '⏰ 蛇王最高峰時段',
+                    val: st.peakSlackHour ? `${pad2(st.peakSlackHour.hour)}:00–${pad2(st.peakSlackHour.hour + 1)}:00` : '無高峰',
+                    sub: st.peakSlackHour ? `該小時累計蛇王 ${formatDuration(st.peakSlackHour.slacking)}` : '暫無蛇王高峰',
+                    cls: 'bg-card border-line text-ink'
+                },
+                {
+                    label: '🎖️ 今日觀察評級',
+                    val: `${st.rank.emoji} ${st.rank.title}`,
+                    sub: st.rank.desc,
+                    cls: 'bg-card border-line text-ink'
+                }
+            ];
+
+            document.getElementById('analytics-kpi-grid').innerHTML = kpis.map(k => `
+                <div class="rounded-2xl border-[1.5px] p-4 shadow-sm ${k.cls}">
+                    <div class="text-[11px] font-extrabold opacity-80">${k.label}</div>
+                    <div class="text-xl font-black mt-1 tabular-nums truncate">${escapeHtml(k.val)}</div>
+                    <div class="text-[11px] font-bold opacity-85 mt-1 truncate">${escapeHtml(k.sub)}</div>
+                </div>
+            `).join('');
+
+            // 🎯 單項活動深度透視下拉選單
+            const sel = document.getElementById('focus-activity-select');
+            const options = [
+                { val: '__ALL_SLACKING__', label: '🐍 全部蛇王動向合計' },
+                { val: '__ALL_WORK__', label: '💼 全部正經工作合計' },
+                ...st.activities.map(a => ({
+                    val: a.key,
+                    label: `${a.emoji} ${a.name} (${a.category === 'work' ? '正經' : '蛇王'})`
+                }))
+            ];
+            if (!options.some(o => o.val === state.ui.focusActivity)) {
+                state.ui.focusActivity = '__ALL_SLACKING__';
+            }
+            sel.innerHTML = options.map(o =>
+                `<option value="${escapeHtml(o.val)}" ${o.val === state.ui.focusActivity ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+            ).join('');
+
+            renderFocusDeepDive(st);
+            renderHourlyStackedSvg(st);
+            renderDonutSvg(st);
+            renderLeaderboardAndTable(st);
+        }
+
+        function renderFocusDeepDive(st) {
+            const body = document.getElementById('focus-deep-dive-body');
+            const key = state.ui.focusActivity;
+            let title = '', sec = 0, count = 0, maxSec = 0, cat = 'slacking';
+
+            if (key === '__ALL_SLACKING__') {
+                title = '🐍 全部蛇王動向合計';
+                sec = st.slackSec;
+                count = st.slackCount;
+                maxSec = st.longestSlack ? st.longestSlack.dur : 0;
+                cat = 'slacking';
+            } else if (key === '__ALL_WORK__') {
+                title = '💼 全部正經工作合計';
+                sec = st.workSec;
+                count = st.workCount;
+                maxSec = st.longestWork ? st.longestWork.dur : 0;
+                cat = 'work';
+            } else {
+                const found = st.activities.find(a => a.key === key);
+                if (found) {
+                    title = `${found.emoji} ${found.name}`;
+                    sec = found.sec;
+                    count = found.count;
+                    maxSec = found.maxSec;
+                    cat = found.category;
+                }
+            }
+
+            const pctRecorded = st.totalSec > 0 ? (sec / st.totalSec) * 100 : 0;
+            const pctWorkBudget = st.workBudgetSec > 0 ? (sec / st.workBudgetSec) * 100 : 0;
+            const catTotal = cat === 'work' ? st.workSec : st.slackSec;
+            const pctCat = catTotal > 0 ? (sec / catTotal) * 100 : 0;
+            const avgSec = count > 0 ? Math.round(sec / count) : 0;
+            const barColor = cat === 'work' ? 'bg-work' : 'bg-slack';
+
+            body.innerHTML = `
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="text-sm font-black text-ink">${escapeHtml(title)}</div>
+                    <div class="text-xs font-extrabold text-charcoal tabular-nums">
+                        累計 <strong class="text-base text-ink">${formatDuration(sec)}</strong> · ${count} 次（平均 ${formatDuration(avgSec)}／單次最長 ${formatDuration(maxSec)}）
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-card border border-line rounded-xl p-3 space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-extrabold">
+                            <span class="text-charcoal">佔已記錄總時長</span>
+                            <span class="tabular-nums text-ink">${pctRecorded.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-canvas overflow-hidden">
+                            <div class="h-full rounded-full ${barColor}" style="width:${Math.min(100, pctRecorded)}%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-card border border-line rounded-xl p-3 space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-extrabold">
+                            <span class="text-charcoal">佔上班工時 (${formatDurationShort(st.workBudgetSec)})</span>
+                            <span class="tabular-nums text-ink">${pctWorkBudget.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-canvas overflow-hidden">
+                            <div class="h-full rounded-full ${barColor}" style="width:${Math.min(100, pctWorkBudget)}%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-card border border-line rounded-xl p-3 space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-extrabold">
+                            <span class="text-charcoal">佔同類（${cat === 'work' ? '正經' : '蛇王'}）比例</span>
+                            <span class="tabular-nums text-ink">${pctCat.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-canvas overflow-hidden">
+                            <div class="h-full rounded-full ${barColor}" style="width:${Math.min(100, pctCat)}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHourlyStackedSvg(st) {
+            const container = document.getElementById('hourly-svg-container');
+            const data = st.hourly;
+            if (!data.length) {
+                container.innerHTML = '<div class="text-xs font-bold text-charcoal py-10 text-center">尚無數據</div>';
+                return;
+            }
+            const W = Math.max(460, data.length * 46 + 44);
+            const H = 220;
+            const padL = 34, padR = 12, padT = 16, padB = 30;
+            const chartW = W - padL - padR;
+            const chartH = H - padT - padB;
+            const step = chartW / data.length;
+            const barW = Math.min(28, step * 0.56);
+
+            let gridLines = '';
+            for (const mins of [0, 15, 30, 45, 60]) {
+                const y = padT + chartH - (mins / 60) * chartH;
+                gridLines += `
+                    <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E5E0D5" stroke-dasharray="${mins === 0 ? '' : '3 3'}"/>
+                    <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="10" font-weight="700" fill="#666">${mins}</text>
+                `;
+            }
+
+            let bars = '';
+            data.forEach((d, idx) => {
+                const cx = padL + idx * step + step / 2;
+                const x = cx - barW / 2;
+                const workMin = Math.min(60, d.work / 60);
+                const slackMin = Math.min(60 - workMin, d.slacking / 60);
+                const workH = (workMin / 60) * chartH;
+                const slackH = (slackMin / 60) * chartH;
+
+                const workY = padT + chartH - workH;
+                const slackY = workY - slackH;
+
+                if (workH > 0) {
+                    bars += `<rect x="${x}" y="${workY}" width="${barW}" height="${workH}" rx="3" fill="#2563EB">
+                        <title>${pad2(d.hour)}:00 正經工作 ${Math.round(workMin)} 分鐘</title></rect>`;
+                }
+                if (slackH > 0) {
+                    bars += `<rect x="${x}" y="${slackY}" width="${barW}" height="${slackH}" rx="3" fill="#E11D48">
+                        <title>${pad2(d.hour)}:00 蛇王 ${Math.round(slackMin)} 分鐘</title></rect>`;
+                }
+                const totalMin = Math.round(workMin + slackMin);
+                if (totalMin > 0) {
+                    bars += `<text x="${cx}" y="${Math.max(11, slackY - 4)}" text-anchor="middle" font-size="9" font-weight="800" fill="#333">${totalMin}m</text>`;
+                }
+                bars += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="10" font-weight="800" fill="#444">${pad2(d.hour)}</text>`;
+            });
+
+            container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[420px]">${gridLines}${bars}</svg>`;
+        }
+
+        function renderDonutSvg(st) {
+            const container = document.getElementById('donut-svg-container');
+            const total = st.totalSec;
+            const r = 68;
+            const c = 2 * Math.PI * r;
+            const slackFrac = total > 0 ? st.slackSec / total : 0;
+            const workFrac = total > 0 ? st.workSec / total : 0;
+            const slackLen = slackFrac * c;
+            const workLen = workFrac * c;
+
+            container.innerHTML = `
+                <div class="relative w-48 h-48 flex items-center justify-center">
+                    <svg viewBox="0 0 180 180" class="w-full h-full -rotate-90">
+                        <circle cx="90" cy="90" r="${r}" fill="none" stroke="#E5E0D5" stroke-width="22"/>
+                        ${total > 0 ? `
+                            <circle cx="90" cy="90" r="${r}" fill="none" stroke="#2563EB" stroke-width="22"
+                                stroke-dasharray="${workLen} ${c}" stroke-dashoffset="0"/>
+                            <circle cx="90" cy="90" r="${r}" fill="none" stroke="#E11D48" stroke-width="22"
+                                stroke-dasharray="${slackLen} ${c}" stroke-dashoffset="${-workLen}"/>
+                        ` : ''}
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <div class="text-[11px] font-extrabold text-charcoal">蛇王佔記錄</div>
+                        <div class="text-2xl font-black text-slack tabular-nums">${st.slackPctOfRecorded.toFixed(1)}%</div>
+                        <div class="text-[10px] font-bold text-charcoal mt-0.5 tabular-nums">共 ${formatDuration(total)}</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 w-full mt-3 text-xs">
+                    <div class="p-2 rounded-xl bg-slack-light border border-slack-border text-center">
+                        <div class="font-extrabold text-slack-dark">🐍 蛇王</div>
+                        <div class="font-black text-slack tabular-nums mt-0.5">${formatDuration(st.slackSec)}</div>
+                    </div>
+                    <div class="p-2 rounded-xl bg-work-light border border-work-border text-center">
+                        <div class="font-extrabold text-work-dark">💼 正經工作</div>
+                        <div class="font-black text-work tabular-nums mt-0.5">${formatDuration(st.workSec)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLeaderboardAndTable(st) {
+            const lb = document.getElementById('leaderboard-container');
+            const tbl = document.getElementById('analytics-detail-table');
+            if (!st.activities.length) {
+                lb.innerHTML = '<div class="text-xs font-bold text-charcoal py-4 text-center">暫無活動排行數據</div>';
+                tbl.innerHTML = '<div class="text-xs font-bold text-charcoal py-4 text-center">暫無統計明細</div>';
+                return;
+            }
+            const maxSec = st.activities[0].sec || 1;
+            lb.innerHTML = st.activities.slice(0, 8).map((a, idx) => {
+                const pct = (a.sec / maxSec) * 100;
+                const isWork = a.category === 'work';
+                return `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs gap-2">
+                            <div class="flex items-center gap-1.5 font-extrabold text-ink min-w-0">
+                                <span class="w-5 text-center font-mono text-[11px] text-charcoal">#${idx + 1}</span>
+                                <span>${escapeHtml(a.emoji)}</span>
+                                <span class="truncate">${escapeHtml(a.name)}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-full font-black ${isWork ? 'bg-work-light text-work-dark' : 'bg-slack-light text-slack-dark'}">${isWork ? '正經' : '蛇王'}</span>
+                            </div>
+                            <div class="font-mono text-xs font-black tabular-nums shrink-0 ${isWork ? 'text-work-dark' : 'text-slack-dark'}">
+                                ${formatDuration(a.sec)} (${a.count}次)
+                            </div>
+                        </div>
+                        <div class="h-2.5 rounded-full bg-canvas overflow-hidden">
+                            <div class="h-full rounded-full ${isWork ? 'bg-work' : 'bg-slack'}" style="width:${Math.max(2, pct)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            tbl.innerHTML = `
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr class="border-b-[1.5px] border-line text-left text-charcoal">
+                            <th class="py-2 pr-3 font-black">活動項目</th>
+                            <th class="py-2 px-2 font-black">分類</th>
+                            <th class="py-2 px-2 font-black text-right">次數</th>
+                            <th class="py-2 px-2 font-black text-right">累計時長</th>
+                            <th class="py-2 px-2 font-black text-right">平均每次</th>
+                            <th class="py-2 px-2 font-black text-right">佔記錄%</th>
+                            <th class="py-2 pl-2 font-black text-right">佔工時%</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        ${st.activities.map(a => {
+                            const isWork = a.category === 'work';
+                            const pctRec = st.totalSec > 0 ? (a.sec / st.totalSec) * 100 : 0;
+                            const pctWh = st.workBudgetSec > 0 ? (a.sec / st.workBudgetSec) * 100 : 0;
+                            return `
+                                <tr class="hover:bg-canvas/70">
+                                    <td class="py-2 pr-3 font-extrabold text-ink">${escapeHtml(a.emoji)} ${escapeHtml(a.name)}</td>
+                                    <td class="py-2 px-2">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isWork ? 'bg-work text-white' : 'bg-slack text-white'}">${isWork ? '正經' : '蛇王'}</span>
+                                    </td>
+                                    <td class="py-2 px-2 text-right font-mono tabular-nums font-bold">${a.count}</td>
+                                    <td class="py-2 px-2 text-right font-mono tabular-nums font-black">${formatDuration(a.sec)}</td>
+                                    <td class="py-2 px-2 text-right font-mono tabular-nums">${formatDuration(Math.round(a.sec / a.count))}</td>
+                                    <td class="py-2 px-2 text-right font-mono tabular-nums font-bold">${pctRec.toFixed(1)}%</td>
+                                    <td class="py-2 pl-2 text-right font-mono tabular-nums font-bold">${pctWh.toFixed(1)}%</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function renderCompareTab() {
+            document.getElementById('compare-date-label').textContent = state.selectedDate;
+            const rows = state.colleagues.map(c => ({
+                col: c,
+                st: computeStats(c.id, state.selectedDate)
+            })).sort((a, b) => b.st.slackSec - a.st.slackSec);
+
+            const banner = document.getElementById('compare-champion-banner');
+            const top = rows[0];
+            if (top && top.st.slackSec > 0) {
+                banner.innerHTML = `
+                    <div class="rounded-2xl bg-amberx-light border-[1.5px] border-amberx-border p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="text-3xl">👑</div>
+                            <div>
+                                <div class="text-xs font-extrabold text-amberx-dark">今日蛇王總冠軍</div>
+                                <div class="text-base font-black text-ink">${escapeHtml(top.col.avatar || '🐍')} ${escapeHtml(top.col.name)} · 累計蛇王 ${formatDuration(top.st.slackSec)}</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-slack text-white text-xs font-black tabular-nums">
+                            佔工時 ${top.st.slackPctOfWork.toFixed(1)}%
+                        </span>
+                    </div>
+                `;
+            } else {
+                banner.innerHTML = '';
+            }
+
+            document.getElementById('compare-grid').innerHTML = rows.map(({ col, st }, idx) => {
+                const topAct = st.activities.find(a => a.category === 'slacking');
+                return `
+                    <div class="rounded-2xl border-[1.5px] ${col.id === state.activeColleagueId ? 'border-ink bg-card shadow-md' : 'border-line bg-canvas/50'} p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xl">${escapeHtml(col.avatar || '🐍')}</span>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-black text-ink truncate">#${idx + 1} ${escapeHtml(col.name)}</div>
+                                    <div class="text-[11px] font-bold text-amberx-dark">${st.rank.emoji} ${st.rank.title}</div>
+                                </div>
+                            </div>
+                            <button onclick="selectColleague('${col.id}');setMainTab('timeline');"
+                                class="px-2.5 py-1 rounded-lg bg-card border border-line hover:border-ink text-[11px] font-extrabold cursor-pointer shrink-0">
+                                查看時間軸
+                            </button>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-[11px] font-extrabold tabular-nums">
+                                <span class="text-slack-dark">🐍 蛇王 ${formatDuration(st.slackSec)} (${st.slackPctOfWork.toFixed(1)}%)</span>
+                                <span class="text-work-dark">💼 正經 ${formatDuration(st.workSec)} (${st.workPctOfWork.toFixed(1)}%)</span>
+                            </div>
+                            <div class="h-3 rounded-full bg-line overflow-hidden flex">
+                                <div class="bg-slack h-full" style="width:${st.slackPctOfRecorded}%"></div>
+                                <div class="bg-work h-full" style="width:${st.workPctOfRecorded}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] font-bold text-charcoal pt-1 border-t border-line">
+                            <span>共 ${st.recs.length} 筆記錄</span>
+                            <span>頭號蛇王：${topAct ? `${escapeHtml(topAct.emoji)} ${escapeHtml(topAct.name)} (${formatDuration(topAct.sec)})` : '無'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 13. 示範數據（涵蓋全部新動向 + 連續短活動） ====================
+        function loadDemoData() {
+            const today = getTodayStr();
+            state.selectedDate = today;
+
+            if (!state.colleagues.some(c => c.id === 'col_1')) {
+                state.colleagues.unshift({ id: 'col_1', name: '蛇王1號仔', avatar: '🐍' });
+            }
+            if (!state.colleagues.some(c => c.id === 'col_2')) {
+                state.colleagues.push({ id: 'col_2', name: '蛇王2號仔', avatar: '🕶️' });
+            }
+            const col1Id = state.colleagues[0].id;
+            const col2Id = state.colleagues[1].id;
+
+            // 清除當日兩位同事的舊示範記錄再寫入
+            state.records = state.records.filter(r => !(r.date === today && (r.colleagueId === col1Id || r.colleagueId === col2Id)));
+
+            const demo1 = [
+                { s: '09:00:00', e: '09:18:00', name: '沖緊回魂咖啡',    cat: 'slacking', desc: '一返到公司先去茶水間慢慢手沖咖啡、順便同鄰組吹兩句' },
+                { s: '09:18:00', e: '09:58:00', name: '文書/檔案/Email', cat: 'work',     desc: '開機清理隔夜 Email 同核對季度報表' },
+                // 刻意加入連續多個 2–4 分鐘短活動，展示填色積木時間軸零重疊效果
+                { s: '10:00:00', e: '10:03:00', name: '碌手機',          cat: 'slacking', desc: '極速覆私人訊息兼睇兩個 Reels' },
+                { s: '10:03:00', e: '10:06:00', name: '口痕偷食零食',    cat: 'slacking', desc: '櫃桶底鬼祟拎紫菜同薯片補給糧草' },
+                { s: '10:06:00', e: '10:09:00', name: '睇股票',          cat: 'slacking', desc: '恒指開市急跌，緊張昅實報價畫面' },
+                { s: '10:09:00', e: '10:13:00', name: '講私人電話',      cat: 'slacking', desc: '行去後樓梯細細聲傾快遞收件安排' },
+                { s: '10:13:00', e: '10:15:00', name: '影印機做影帝',    cat: 'work',     desc: '順路行去影印機攞番兩張文件扮好忙' },
+                { s: '10:15:00', e: '10:42:00', name: '去咗廁所',        cat: 'slacking', desc: '帶齊電話同充電寶入廁所長期作戰 27 分鐘' },
+                { s: '10:45:00', e: '11:30:00', name: '開會/討論公事',   cat: 'work',     desc: '參與部門每週例會匯報進度' },
+                { s: '11:35:00', e: '11:55:00', name: '上網周遊列國',    cat: 'slacking', desc: '開十幾個分頁睇機票酒店同八卦新聞，神遊全世界' },
+                { s: '12:40:00', e: '13:00:00', name: '偷步開餐食飯',    cat: 'slacking', desc: '未到鐘率先偷步開餐食飯慢慢歎' },
+                { s: '14:05:00', e: '14:40:00', name: '在打機',          cat: 'slacking', desc: '飯後躲在角落瘋狂打手機遊戲衝排名' },
+                { s: '14:45:00', e: '15:25:00', name: '文書/檔案/Email', cat: 'work',     desc: '趕起老細下午要睇的簡報檔案' },
+                { s: '15:30:00', e: '16:05:00', name: '瞓著咗',          cat: 'slacking', desc: '戴住耳機伏喺枱面閉目養神釣魚 35 分鐘' },
+                { s: '16:15:00', e: '16:45:00', name: '吹緊水',          cat: 'slacking', desc: '行去隔離 Team 傾放假旅行同最新公司八卦' },
+                { s: '16:50:00', e: '17:35:00', name: '講公事電話',      cat: 'work',     desc: '致電客戶跟進合約條款並回覆確認電郵' }
+            ];
+
+            const demo2 = [
+                { s: '09:05:00', e: '10:30:00', name: '文書/檔案/Email', cat: 'work',     desc: '專心處理客戶報價單與電郵跟進' },
+                { s: '10:30:00', e: '10:45:00', name: '茶水間摸魚',      cat: 'slacking', desc: '斟水順便食件餅傾咗陣閒計' },
+                { s: '11:00:00', e: '12:15:00', name: '外出公幹/視察',   cat: 'work',     desc: '落區實地視察及交收文件' },
+                { s: '13:45:00', e: '14:15:00', name: '睇緊劇',          cat: 'slacking', desc: '戴住耳機縮細視窗偷雞煲多半集劇' },
+                { s: '14:30:00', e: '15:40:00', name: '文書/檔案/Email', cat: 'work',     desc: '整理視察報告、覆 Email 與歸檔' },
+                { s: '15:45:00', e: '16:10:00', name: '影印機做影帝',    cat: 'work',     desc: '影印兼釘裝 20 份會議資料' },
+                { s: '16:20:00', e: '16:45:00', name: '人間蒸發',        cat: 'slacking', desc: '突然唔見咗人影 25 分鐘，估計落樓買下午茶' },
+                { s: '16:50:00', e: '17:40:00', name: '培訓/講座',       cat: 'work',     desc: '參加公司內部系統操作培訓' }
+            ];
+
+            demo1.forEach(d => state.records.push({
+                id: uid('rec'), colleagueId: col1Id, date: today,
+                startTime: d.s, endTime: d.e, name: d.name, desc: d.desc, category: d.cat
+            }));
+            demo2.forEach(d => state.records.push({
+                id: uid('rec'), colleagueId: col2Id, date: today,
+                startTime: d.s, endTime: d.e, name: d.name, desc: d.desc, category: d.cat
+            }));
+
+            state.activeColleagueId = col1Id;
+            saveState();
+            renderAll();
+            showToast('🎭 已載入示範數據（包含連續短活動及全部新預設）！', 'success');
+        }
+
+        // ==================== 14. 專業 4 工作表 Excel (.xlsx) 匯出（含離線 CSV 降級） ====================
+        function openExcelModal() {
+            const col = getActiveColleague();
+            document.getElementById('xlsx-cur-col-1').textContent = col.name;
+            document.getElementById('xlsx-cur-col-2').textContent = col.name;
+            document.getElementById('xlsx-cur-date-1').textContent = state.selectedDate;
+            document.getElementById('xlsx-cur-date-2').textContent = state.selectedDate;
+            openModal('excel-modal');
+        }
+
+        function executeExcelExport() {
+            const scope = document.querySelector('input[name="xlsx-scope"]:checked')?.value || 'cur_today';
+            const col = getActiveColleague();
+            const dateStr = state.selectedDate;
+            const colNameMap = Object.fromEntries(state.colleagues.map(c => [c.id, c.name]));
+
+            let recs = [];
+            if (scope === 'cur_today') {
+                recs = state.records.filter(r => r.colleagueId === col.id && r.date === dateStr);
+            } else if (scope === 'all_today') {
+                recs = state.records.filter(r => r.date === dateStr);
+            } else if (scope === 'cur_all') {
+                recs = state.records.filter(r => r.colleagueId === col.id);
+            } else {
+                recs = [...state.records];
+            }
+
+            if (recs.length === 0) {
+                showToast('所選範圍內未有任何記錄可供匯出', 'error');
+                return;
+            }
+
+            recs.sort((a, b) => a.date.localeCompare(b.date) || a.colleagueId.localeCompare(b.colleagueId) || (timeToSec(a.startTime) - timeToSec(b.startTime)));
+
+            // 工作表 1：詳細動向記錄
+            const sheet1 = recs.map(r => {
+                const durSec = Math.max(0, timeToSec(r.endTime) - timeToSec(r.startTime));
+                return {
+                    '日期': r.date,
+                    '同事': colNameMap[r.colleagueId] || r.colleagueId,
+                    '分類': getCat(r.category) === 'work' ? '正經工作' : '蛇王',
+                    '活動項目': r.name,
+                    '開始時間': r.startTime,
+                    '結束時間': r.endTime,
+                    '持續時間(分鐘)': Number((durSec / 60).toFixed(2)),
+                    '持續時間(文字)': formatDuration(durSec),
+                    '詳細內容': r.desc || ''
+                };
+            });
+
+            // 工作表 2：分類與項目統計
+            const totalAllSec = recs.reduce((acc, r) => acc + Math.max(0, timeToSec(r.endTime) - timeToSec(r.startTime)), 0);
+            const workBudget = getWorkSecondsBudget();
+            const actAgg = new Map();
+            for (const r of recs) {
+                const dur = Math.max(0, timeToSec(r.endTime) - timeToSec(r.startTime));
+                const cat = getCat(r.category);
+                const k = `${colNameMap[r.colleagueId] || r.colleagueId}::${cat}::${r.name}`;
+                if (!actAgg.has(k)) {
+                    actAgg.set(k, { col: colNameMap[r.colleagueId] || r.colleagueId, cat, name: r.name, count: 0, sec: 0 });
+                }
+                const it = actAgg.get(k);
+                it.count++;
+                it.sec += dur;
+            }
+            const sheet2 = Array.from(actAgg.values())
+                .sort((a, b) => b.sec - a.sec)
+                .map(it => ({
+                    '同事': it.col,
+                    '分類': it.cat === 'work' ? '正經工作' : '蛇王',
+                    '活動項目': it.name,
+                    '次數': it.count,
+                    '累計時長(分鐘)': Number((it.sec / 60).toFixed(2)),
+                    '累計時長(小時)': Number((it.sec / 3600).toFixed(2)),
+                    '佔匯出總時長(%)': totalAllSec > 0 ? `${((it.sec / totalAllSec) * 100).toFixed(1)}%` : '0.0%',
+                    '佔單日基準工時(%)': `${((it.sec / workBudget) * 100).toFixed(1)}%`
+                }));
+
+            // 工作表 3：每小時分佈統計
+            const hourAgg = new Map();
+            for (const r of recs) {
+                const cat = getCat(r.category);
+                let cur = timeToSec(r.startTime);
+                const end = timeToSec(r.endTime);
+                while (cur < end) {
+                    const h = Math.floor(cur / 3600);
+                    const next = Math.min(end, (h + 1) * 3600);
+                    if (!hourAgg.has(h)) hourAgg.set(h, { hour: h, slacking: 0, work: 0 });
+                    hourAgg.get(h)[cat] += (next - cur);
+                    cur = next;
+                }
+            }
+            const sheet3 = Array.from(hourAgg.values())
+                .sort((a, b) => a.hour - b.hour)
+                .map(h => ({
+                    '時段': `${pad2(h.hour)}:00 - ${pad2(h.hour + 1)}:00`,
+                    '蛇王(分鐘)': Number((h.slacking / 60).toFixed(2)),
+                    '正經工作(分鐘)': Number((h.work / 60).toFixed(2)),
+                    '合計(分鐘)': Number(((h.slacking + h.work) / 60).toFixed(2))
+                }));
+
+            // 工作表 4：同事綜合對比
+            const colAgg = new Map();
+            for (const r of recs) {
+                const dur = Math.max(0, timeToSec(r.endTime) - timeToSec(r.startTime));
+                const cat = getCat(r.category);
+                const cName = colNameMap[r.colleagueId] || r.colleagueId;
+                if (!colAgg.has(cName)) colAgg.set(cName, { name: cName, count: 0, slackSec: 0, workSec: 0, dates: new Set() });
+                const cObj = colAgg.get(cName);
+                cObj.count++;
+                cObj.dates.add(r.date);
+                if (cat === 'work') cObj.workSec += dur; else cObj.slackSec += dur;
+            }
+            const sheet4 = Array.from(colAgg.values()).map(c => {
+                const budgetTotal = workBudget * Math.max(1, c.dates.size);
+                const slackPct = (c.slackSec / budgetTotal) * 100;
+                const rank = getRankInfo(slackPct, c.count > 0);
+                return {
+                    '同事': c.name,
+                    '涵蓋日數': c.dates.size,
+                    '記錄總筆數': c.count,
+                    '總蛇王(分鐘)': Number((c.slackSec / 60).toFixed(2)),
+                    '總正經工作(分鐘)': Number((c.workSec / 60).toFixed(2)),
+                    '蛇王佔工時(%)': `${slackPct.toFixed(1)}%`,
+                    '評級稱號': `${rank.emoji} ${rank.title}`
+                };
+            });
+
+            const fileBase = `蛇仔動向觀察報告_${scope.startsWith('cur') ? col.name : '全體同事'}_${dateStr}`;
+
+            if (typeof XLSX !== 'undefined' && XLSX.utils) {
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet1), '詳細動向記錄');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet2), '分類與項目統計');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet3), '每小時分佈統計');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet4), '同事綜合對比');
+                XLSX.writeFile(wb, `${fileBase}.xlsx`);
+                closeModal('excel-modal');
+                showToast(`📊 已匯出 4 工作表 Excel：${fileBase}.xlsx`, 'success');
+            } else {
+                // 離線自動降級 UTF-8 BOM CSV
+                const headers = Object.keys(sheet1[0]);
+                const csvRows = [
+                    headers.join(','),
+                    ...sheet1.map(row => headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(','))
+                ];
+                const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${fileBase}.csv`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                closeModal('excel-modal');
+                showToast('📄 離線模式已自動匯出 UTF-8 CSV 檔案', 'info');
+            }
+        }
+
+        // ==================== 15. 📸 蛇王戰績圖 PNG 生成工作室 (1080×1820 Canvas 2D) ====================
+        function generateVerdicts(st) {
+            const slackMin = Math.round(st.slackSec / 60);
+            const topSlack = st.activities.find(a => a.category === 'slacking');
+            const topName = topSlack ? topSlack.name : '摸魚';
+
+            if (st.recs.length === 0) {
+                return ['今日全場零紀錄，行蹤成謎，建議加強雷達監測力度！'];
+            }
+            if (st.slackPctOfWork >= 45) {
+                return [
+                    `全日蛇王高達 ${slackMin} 分鐘，以「${topName}」稱霸全場，返工純屬順路拎冷氣歎！`,
+                    `蛇王指數爆燈 ${st.slackPctOfWork.toFixed(1)}%！人工係老細出，時間係自己享受，堪稱辦公室傳奇。`,
+                    `工作係過程，「${topName}」先係靈魂！建議公司直接頒發終身榮譽摸魚大獎。`
+                ];
+            }
+            if (st.slackPctOfWork >= 20) {
+                return [
+                    `今日累計蛇王 ${slackMin} 分鐘，主打「${topName}」，張弛有度、進退自如，專業級薪水小偷！`,
+                    `一邊正經做嘢一邊精準蛇王，佔工時 ${st.slackPctOfWork.toFixed(1)}%，完美演繹「忙裡偷閒」最高境界。`,
+                    `雷達多次捕獲「${topName}」蹤跡，雖然有交功課，但茶水間同廁所依然係主場。`
+                ];
+            }
+            return [
+                `今日僅蛇王 ${slackMin} 分鐘（${st.slackPctOfWork.toFixed(1)}%），表現極度克制，老細見到都會感動落淚！`,
+                `正經工作佔比壓倒性勝出，間中「${topName}」只係為咗維持人類基本尊嚴，值得加人工！`
+            ];
+        }
+
+        function openPngStudioModal() {
+            const col = getActiveColleague();
+            const st = computeStats(col.id, state.selectedDate);
+            document.getElementById('png-display-name').value = col.name;
+            const pool = generateVerdicts(st);
+            document.getElementById('png-verdict-input').value = pool[0];
+            selectPngTheme(state.ui.pngTheme || 'headline', false);
+            openModal('png-studio-modal');
+            renderPngPoster();
+        }
+
+        function selectPngTheme(theme, redraw = true) {
+            state.ui.pngTheme = theme;
+            saveState();
+            document.querySelectorAll('[data-ptheme]').forEach(btn => {
+                const active = btn.getAttribute('data-ptheme') === theme;
+                btn.className = active
+                    ? 'px-3.5 py-2.5 text-left rounded-xl text-xs font-black border-[1.5px] bg-ink text-white border-ink transition cursor-pointer'
+                    : 'px-3.5 py-2.5 text-left rounded-xl text-xs font-extrabold border-[1.5px] bg-canvas text-ink border-line hover:border-ink transition cursor-pointer';
+            });
+            if (redraw) renderPngPoster();
+        }
+
+        function rollWittyVerdict() {
+            const st = computeStats(state.activeColleagueId, state.selectedDate);
+            const pool = generateVerdicts(st);
+            const cur = document.getElementById('png-verdict-input').value.trim();
+            const next = pool[(pool.indexOf(cur) + 1) % pool.length] || pool[0];
+            document.getElementById('png-verdict-input').value = next;
+            renderPngPoster();
+        }
+
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+            const chars = Array.from(String(text || ''));
+            let line = '';
+            let linesDrawn = 0;
+            for (let i = 0; i < chars.length; i++) {
+                const test = line + chars[i];
+                if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+                    linesDrawn++;
+                    if (linesDrawn >= maxLines) {
+                        ctx.fillText(line.slice(0, -1) + '…', x, y);
+                        return y + lineHeight;
+                    }
+                    ctx.fillText(line, x, y);
+                    line = chars[i];
+                    y += lineHeight;
+                } else {
+                    line = test;
+                }
+            }
+            if (line) {
+                ctx.fillText(line, x, y);
+                y += lineHeight;
+            }
+            return y;
+        }
+
+        function renderPngPoster() {
+            const canvas = document.getElementById('png-poster-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = 1080, H = 1820;
+            const col = getActiveColleague();
+            const st = computeStats(col.id, state.selectedDate);
+            const displayName = document.getElementById('png-display-name').value.trim() || col.name;
+            const verdict = document.getElementById('png-verdict-input').value.trim() || generateVerdicts(st)[0];
+            const theme = state.ui.pngTheme || 'headline';
+
+            const palettes = {
+                headline: {
+                    bg: '#FAF6EE', card: '#FFFFFF', border: '#111111', ink: '#111111', sub: '#44403C',
+                    headerBg: '#111111', headerText: '#FAF6EE', accent: '#E11D48', accent2: '#2563EB', gold: '#D97706',
+                    masthead: '蛇仔頭條日報 · OFFICE DAILY', stamp: '官方認證蛇報'
+                },
+                dossier: {
+                    bg: '#EFE8D8', card: '#FDFBF7', border: '#292524', ink: '#1C1917', sub: '#57534E',
+                    headerBg: '#292524', headerText: '#FDE68A', accent: '#DC2626', accent2: '#1D4ED8', gold: '#B45309',
+                    masthead: '觀察局機密檔案 · TOP SECRET', stamp: '高度警戒檔案'
+                },
+                hero: {
+                    bg: '#0F172A', card: '#1E293B', border: '#F59E0B', ink: '#F8FAFC', sub: '#CBD5E1',
+                    headerBg: '#F59E0B', headerText: '#0F172A', accent: '#FB7185', accent2: '#60A5FA', gold: '#FBBF24',
+                    masthead: '蛇王榮譽英雄榜 · HALL OF SLACK', stamp: '傳奇戰績認證'
+                }
+            };
+            const p = palettes[theme] || palettes.headline;
+            const fontSans = '"PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+            // 背景
+            ctx.fillStyle = p.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // 外框
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 6;
+            drawRoundRect(ctx, 28, 28, W - 56, H - 56, 28);
+            ctx.stroke();
+
+            // 頂部橫幅
+            ctx.fillStyle = p.headerBg;
+            drawRoundRect(ctx, 56, 56, W - 112, 118, 20);
+            ctx.fill();
+
+            ctx.fillStyle = p.headerText;
+            ctx.font = `900 40px ${fontSans}`;
+            ctx.fillText(`🕵️‍♂️ ${p.masthead}`, 86, 115);
+            ctx.font = `700 22px ${fontSans}`;
+            ctx.fillText(`觀察日期：${state.selectedDate}   ｜   上班基準：${state.workHours.start}–${state.workHours.end} (${formatDuration(st.workBudgetSec)})`, 86, 152);
+
+            // 目標人物 + 稱號 + 印章
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 56, 198, W - 112, 178, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = p.sub;
+            ctx.font = `800 22px ${fontSans}`;
+            ctx.fillText('監察目標人物', 90, 244);
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 54px ${fontSans}`;
+            ctx.fillText(`${col.avatar || '🐍'} ${displayName}`, 90, 310);
+
+            ctx.fillStyle = p.gold;
+            ctx.font = `900 28px ${fontSans}`;
+            ctx.fillText(`稱號：${st.rank.emoji} ${st.rank.title}  —  ${st.rank.desc}`, 90, 355);
+
+            // 傾斜印章
+            ctx.save();
+            ctx.translate(885, 286);
+            ctx.rotate(-0.18);
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 5;
+            drawRoundRect(ctx, -110, -40, 220, 80, 12);
+            ctx.stroke();
+            ctx.fillStyle = p.accent;
+            ctx.font = `900 28px ${fontSans}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(p.stamp, 0, 10);
+            ctx.restore();
+            ctx.textAlign = 'left';
+
+            // 中段左：雙色環形儀表  ｜  中段右：4 大核心數據
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 56, 400, 440, 360, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            const cx = 276, cy = 568, rad = 112;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = theme === 'hero' ? '#334155' : '#E5E0D5';
+            ctx.lineWidth = 34;
+            ctx.stroke();
+
+            if (st.totalSec > 0) {
+                const startA = -Math.PI / 2;
+                const slackAngle = (st.slackSec / st.totalSec) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(cx, cy, rad, startA, startA + slackAngle);
+                ctx.strokeStyle = p.accent;
+                ctx.lineWidth = 34;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, rad, startA + slackAngle, startA + Math.PI * 2);
+                ctx.strokeStyle = p.accent2;
+                ctx.lineWidth = 34;
+                ctx.stroke();
+            }
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = p.sub;
+            ctx.font = `800 22px ${fontSans}`;
+            ctx.fillText('蛇王佔工時', cx, cy - 16);
+            ctx.fillStyle = p.accent;
+            ctx.font = `900 54px ${fontSans}`;
+            ctx.fillText(`${st.slackPctOfWork.toFixed(1)}%`, cx, cy + 40);
+            ctx.fillStyle = p.sub;
+            ctx.font = `700 20px ${fontSans}`;
+            ctx.fillText(`佔已記錄 ${st.slackPctOfRecorded.toFixed(1)}%`, cx, cy + 72);
+            ctx.textAlign = 'left';
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 22px ${fontSans}`;
+            ctx.fillText('🍩 紅藍雙色戰力儀表', 84, 438);
+
+            // 右側 4 張統計格
+            const statCards = [
+                { t: '🐍 累計蛇王時長', v: formatDuration(st.slackSec), s: `共 ${st.slackCount} 次出沒`, c: p.accent },
+                { t: '💼 累計正經工作', v: formatDuration(st.workSec), s: `佔工時 ${st.workPctOfWork.toFixed(1)}%`, c: p.accent2 },
+                { t: '🏆 最長單次蛇王', v: st.longestSlack ? formatDuration(st.longestSlack.dur) : '無', s: st.longestSlack ? st.longestSlack.name : '今日克制', c: p.gold },
+                { t: '⏰ 蛇王最高峰', v: st.peakSlackHour ? `${pad2(st.peakSlackHour.hour)}:00` : '無', s: st.peakSlackHour ? `該小時 ${formatDuration(st.peakSlackHour.slacking)}` : '平穩', c: p.ink }
+            ];
+            statCards.forEach((sc, i) => {
+                const colIdx = i % 2;
+                const rowIdx = Math.floor(i / 2);
+                const bx = 520 + colIdx * 262;
+                const by = 400 + rowIdx * 190;
+                ctx.fillStyle = p.card;
+                ctx.strokeStyle = p.border;
+                ctx.lineWidth = 3;
+                drawRoundRect(ctx, bx, by, 242, 170, 20);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = p.sub;
+                ctx.font = `800 20px ${fontSans}`;
+                ctx.fillText(sc.t, bx + 20, by + 40);
+
+                ctx.fillStyle = sc.c;
+                ctx.font = `900 38px ${fontSans}`;
+                ctx.fillText(sc.v, bx + 20, by + 102);
+
+                ctx.fillStyle = p.sub;
+                ctx.font = `700 18px ${fontSans}`;
+                ctx.fillText(sc.s.slice(0, 12), bx + 20, by + 142);
+            });
+
+            // 每小時紅藍堆疊柱狀圖
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 56, 784, W - 112, 270, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 24px ${fontSans}`;
+            ctx.fillText('📊 每小時蛇王 vs 正經分佈（分鐘）', 86, 826);
+            ctx.fillStyle = p.accent;
+            ctx.font = `800 20px ${fontSans}`;
+            ctx.fillText('■ 蛇王', 790, 826);
+            ctx.fillStyle = p.accent2;
+            ctx.fillText('■ 正經工作', 885, 826);
+
+            const hData = st.hourly.slice(0, 12);
+            if (hData.length > 0) {
+                const gx = 96, gy = 856, gw = W - 192, gh = 148;
+                const step = gw / hData.length;
+                const bw = Math.min(44, step * 0.56);
+                ctx.strokeStyle = theme === 'hero' ? '#334155' : '#E5E0D5';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(gx, gy + gh);
+                ctx.lineTo(gx + gw, gy + gh);
+                ctx.stroke();
+
+                hData.forEach((d, idx) => {
+                    const cxBar = gx + idx * step + step / 2;
+                    const xBar = cxBar - bw / 2;
+                    const wMin = Math.min(60, d.work / 60);
+                    const sMin = Math.min(60 - wMin, d.slacking / 60);
+                    const wH = (wMin / 60) * gh;
+                    const sH = (sMin / 60) * gh;
+
+                    if (wH > 0) {
+                        ctx.fillStyle = p.accent2;
+                        ctx.fillRect(xBar, gy + gh - wH, bw, wH);
+                    }
+                    if (sH > 0) {
+                        ctx.fillStyle = p.accent;
+                        ctx.fillRect(xBar, gy + gh - wH - sH, bw, sH);
+                    }
+                    ctx.fillStyle = p.sub;
+                    ctx.font = `800 18px ${fontSans}`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${pad2(d.hour)}`, cxBar, gy + gh + 28);
+                });
+                ctx.textAlign = 'left';
+            }
+
+            // Top 5 活動排行 + 趣味單位換算
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 56, 1078, 560, 326, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 24px ${fontSans}`;
+            ctx.fillText('🏆 今日動向耗時 Top 5', 86, 1120);
+
+            const top5 = st.activities.slice(0, 5);
+            const maxActSec = top5[0]?.sec || 1;
+            top5.forEach((a, i) => {
+                const ry = 1152 + i * 48;
+                const isWork = a.category === 'work';
+                ctx.fillStyle = p.ink;
+                ctx.font = `800 20px ${fontSans}`;
+                ctx.fillText(`${i + 1}. ${a.emoji} ${a.name}`, 86, ry + 18);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = isWork ? p.accent2 : p.accent;
+                ctx.font = `900 20px ${fontSans}`;
+                ctx.fillText(`${formatDuration(a.sec)} (${a.count}次)`, 588, ry + 18);
+                ctx.textAlign = 'left';
+
+                ctx.fillStyle = theme === 'hero' ? '#334155' : '#EFECE6';
+                drawRoundRect(ctx, 86, ry + 26, 502, 10, 5);
+                ctx.fill();
+                ctx.fillStyle = isWork ? p.accent2 : p.accent;
+                drawRoundRect(ctx, 86, ry + 26, Math.max(16, (a.sec / maxActSec) * 502), 10, 5);
+                ctx.fill();
+            });
+            if (top5.length === 0) {
+                ctx.fillStyle = p.sub;
+                ctx.font = `700 22px ${fontSans}`;
+                ctx.fillText('尚無活動數據', 86, 1210);
+            }
+
+            // 右側：趣味等價換算
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 640, 1078, 384, 326, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 24px ${fontSans}`;
+            ctx.fillText('🧪 蛇王時間趣味換算', 668, 1120);
+
+            const slackMins = st.slackSec / 60;
+            const funItems = [
+                { e: '🧋', t: '可慢歎珍珠奶茶', v: `${(slackMins / 12).toFixed(1)} 杯` },
+                { e: '📺', t: '可追完動漫／劇集', v: `${(slackMins / 24).toFixed(1)} 集` },
+                { e: '🍜', t: '可煮熟即食麵', v: `${(slackMins / 4).toFixed(1)} 碗` },
+                { e: '🧻', t: '廁所深度沉思回合', v: `${(slackMins / 15).toFixed(1)} 局` }
+            ];
+            funItems.forEach((f, i) => {
+                const fy = 1168 + i * 58;
+                ctx.fillStyle = p.sub;
+                ctx.font = `800 20px ${fontSans}`;
+                ctx.fillText(`${f.e} ${f.t}`, 668, fy);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = p.gold;
+                ctx.font = `900 24px ${fontSans}`;
+                ctx.fillText(f.v, 996, fy);
+                ctx.textAlign = 'left';
+            });
+
+            // 精選現場實錄 + 毒舌總評
+            ctx.fillStyle = p.card;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, 56, 1428, W - 112, 286, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = p.ink;
+            ctx.font = `900 24px ${fontSans}`;
+            ctx.fillText('📝 觀察員毒舌總評 & 現場焦點', 86, 1470);
+
+            ctx.fillStyle = p.accent;
+            ctx.font = `900 26px ${fontSans}`;
+            wrapCanvasText(ctx, `「${verdict}」`, 86, 1516, W - 172, 36, 3);
+
+            const topHighlights = [...st.recs]
+                .filter(r => getCat(r.category) === 'slacking')
+                .sort((a, b) => (timeToSec(b.endTime) - timeToSec(b.startTime)) - (timeToSec(a.endTime) - timeToSec(a.startTime)))
+                .slice(0, 2);
+
+            let hy = 1632;
+            topHighlights.forEach(r => {
+                const dur = timeToSec(r.endTime) - timeToSec(r.startTime);
+                ctx.fillStyle = p.sub;
+                ctx.font = `700 20px ${fontSans}`;
+                const line = `• ${r.startTime.slice(0,5)}–${r.endTime.slice(0,5)}【${r.name} · ${formatDuration(dur)}】${r.desc || ''}`;
+                wrapCanvasText(ctx, line, 86, hy, W - 172, 28, 1);
+                hy += 34;
+            });
+
+            // 頁尾浮水印
+            ctx.fillStyle = p.sub;
+            ctx.font = `800 20px ${fontSans}`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🕵️‍♂️ 蛇仔動向觀察局 · 本戰績圖僅供辦公室娛樂參考，切勿轉發畀老細 🤫', W / 2, 1762);
+            ctx.textAlign = 'left';
+        }
+
+        function downloadPngPoster() {
+            const canvas = document.getElementById('png-poster-canvas');
+            const name = document.getElementById('png-display-name').value.trim() || '蛇仔';
+            const a = document.createElement('a');
+            a.download = `蛇王戰績圖_${name}_${state.selectedDate}.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+            showToast('📸 已下載高清 PNG 蛇王戰績圖！', 'success');
+        }
+
+        function copyPngPoster() {
+            const canvas = document.getElementById('png-poster-canvas');
+            if (!canvas || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+                showToast('此瀏覽器不支援直接複製圖片，請按「一鍵下載高清 PNG」', 'info');
+                return;
+            }
+            canvas.toBlob(async blob => {
+                if (!blob) return;
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    showToast('📋 已複製高清戰績圖到剪貼簿，可直接貼上 WhatsApp / Teams！', 'success');
+                } catch (e) {
+                    showToast('剪貼簿權限受限，請改用「一鍵下載高清 PNG」', 'info');
+                }
+            }, 'image/png');
+        }
+
+        // ==================== 16. 彈窗開關、即時時鐘與初始化 ====================
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function updateLiveClocks() {
+            const now = new Date();
+            const clockEl = document.getElementById('live-clock-digital');
+            if (clockEl) {
+                clockEl.innerHTML = `${pad2(now.getHours())}<span class="colon-blink">:</span>${pad2(now.getMinutes())}<span class="colon-blink">:</span>${pad2(now.getSeconds())}`;
+            }
+
+            // 更新當前同事特大計時器
+            const activeTimer = state.activeTimers[state.activeColleagueId];
+            if (activeTimer) {
+                const elapsed = Math.max(0, Math.floor((Date.now() - activeTimer.startMs) / 1000));
+                const formatted = formatClockHMS(elapsed);
+                const bigEl = document.getElementById('active-big-timer');
+                if (bigEl) bigEl.textContent = formatted;
+                const liveBlockEl = document.querySelector('[data-live-block-timer]');
+                if (liveBlockEl) liveBlockEl.textContent = formatted;
+            }
+
+            // 更新所有同事頂部膠囊獨立計時器
+            for (const [colId, t] of Object.entries(state.activeTimers)) {
+                const badge = document.querySelector(`[data-col-live="${colId}"]`);
+                if (badge) {
+                    const elapsed = Math.max(0, Math.floor((Date.now() - t.startMs) / 1000));
+                    badge.textContent = formatClockHMS(elapsed);
+                }
+            }
+        }
+
+        function renderAll() {
+            renderHeader();
+            renderConsole();
+            renderFilledBlockTimeline();
+            renderAnalyticsAndQuickStats();
+            renderCompareTab();
+            renderTabsVisibility();
+        }
+
+        window.addEventListener('resize', renderTabsVisibility);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+            updateLiveClocks();
+            setInterval(updateLiveClocks, 1000);
+        });
+    </script>
+</body>
+</html>
