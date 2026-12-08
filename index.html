@@ -187,6 +187,55 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #CFC8BA; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #A8A090; }
+
+        /* ==================== 手機版 / 電腦版 手動切換佈局控制 ==================== */
+        body.mode-mobile .layout-container {
+            max-width: 520px !important;
+        }
+        body.mode-mobile #main-layout-row {
+            flex-direction: column !important;
+            min-width: 0 !important;
+        }
+        body.mode-mobile #panel-console {
+            width: 100% !important;
+        }
+        body.mode-mobile #analytics-kpi-grid,
+        body.mode-mobile #analytics-charts-grid,
+        body.mode-mobile #compare-grid,
+        body.mode-mobile #png-studio-grid {
+            grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+        }
+        body.mode-mobile #analytics-charts-grid > div,
+        body.mode-mobile #png-studio-grid > div {
+            grid-column: span 1 / span 1 !important;
+        }
+
+        body.mode-desktop #main-container {
+            overflow-x: auto;
+        }
+        body.mode-desktop #main-layout-row {
+            flex-direction: row !important;
+            min-width: 960px;
+        }
+        body.mode-desktop #panel-console {
+            width: 420px !important;
+            flex-shrink: 0 !important;
+        }
+        body.mode-desktop #analytics-kpi-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        body.mode-desktop #analytics-charts-grid {
+            grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        }
+        body.mode-desktop #analytics-chart-hourly {
+            grid-column: span 7 / span 7 !important;
+        }
+        body.mode-desktop #analytics-chart-donut {
+            grid-column: span 5 / span 5 !important;
+        }
+        body.mode-desktop #compare-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased text-ink selection:bg-amberx-light selection:text-ink">
@@ -197,7 +246,7 @@
     <!-- ==================== 1. 頂部品牌導覽列 + 同事切換列 ==================== -->
     <header class="bg-card/95 backdrop-blur-md border-b-[1.5px] border-line sticky top-0 z-30 shadow-sm">
         <!-- 第一層：品牌與工具列 -->
-        <div class="max-w-[1460px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="layout-container max-w-[1460px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <!-- 左側：原創可愛戴偵探帽小蛇仔 SVG 徽章 + 標題 -->
             <div class="flex items-center gap-2.5 shrink-0">
                 <div class="w-11 h-11 rounded-2xl bg-amberx-light border-[1.5px] border-amberx-border flex items-center justify-center shadow-sm shrink-0">
@@ -225,6 +274,18 @@
 
             <!-- 右側工具列 -->
             <div class="flex flex-wrap items-center gap-2">
+                <!-- 電腦版 / 手機版 一鍵切換 -->
+                <div class="inline-flex items-center bg-canvas border-[1.5px] border-line rounded-xl p-0.5 shrink-0" role="group" aria-label="電腦版與手機版切換">
+                    <button type="button" onclick="setViewMode('desktop')" data-vmode="desktop"
+                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center gap-1">
+                        <span>💻</span><span>電腦版</span>
+                    </button>
+                    <button type="button" onclick="setViewMode('mobile')" data-vmode="mobile"
+                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center gap-1">
+                        <span>📱</span><span>手機版</span>
+                    </button>
+                </div>
+
                 <!-- 上班時間設定膠囊 -->
                 <button onclick="openWorkHoursModal()"
                     class="keycap-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-canvas border-[1.5px] border-line text-ink hover:bg-amberx-light/70 cursor-pointer flex items-center gap-1.5 tabular-nums">
@@ -257,6 +318,13 @@
                     📸 蛇王戰績圖
                 </button>
 
+                <button onclick="openBackupModal()"
+                    class="keycap-btn relative px-3 py-1.5 rounded-xl text-xs font-black bg-card border-[1.5px] border-line text-ink hover:bg-canvas cursor-pointer inline-flex items-center gap-1.5">
+                    <span>💾 備份/同步</span>
+                    <span id="cloud-sync-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white">☁️</span>
+                    <span id="backup-unsaved-dot" class="hidden w-2 h-2 rounded-full bg-slack" title="尚有未備份更改"></span>
+                </button>
+
                 <button onclick="openExcelModal()"
                     class="keycap-btn keycap-dark px-3.5 py-1.5 rounded-xl text-xs font-black bg-ink text-white border-[1.5px] border-ink hover:bg-slate-800 cursor-pointer">
                     📊 匯出 Excel
@@ -266,7 +334,7 @@
 
         <!-- 第二層：同事切換列 + 動態 5 級稱號 -->
         <div class="border-t border-line bg-canvas/70">
-            <div class="max-w-[1460px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="layout-container max-w-[1460px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 overflow-x-auto max-w-full py-0.5">
                     <div id="colleague-tabs-bar" class="flex items-center gap-2"></div>
                     <button onclick="openColleagueModal(true)"
@@ -286,9 +354,9 @@
             </div>
         </div>
 
-        <!-- 手機版頂部導覽分頁 (< 1024px) -->
-        <div class="lg:hidden border-t border-line bg-card px-3 py-2">
-            <div class="grid grid-cols-4 gap-1 bg-canvas p-1 rounded-xl border border-line">
+        <!-- 手機版頂部導覽分頁（手機螢幕或手動切換至手機版時顯示） -->
+        <div id="mobile-nav-bar" class="hidden border-t border-line bg-card px-3 py-2">
+            <div class="layout-container max-w-[1460px] mx-auto grid grid-cols-4 gap-1 bg-canvas p-1 rounded-xl border border-line">
                 <button onclick="setMobileTab('console')" data-mtab="console" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">⏱️ 開錶</button>
                 <button onclick="setMobileTab('timeline')" data-mtab="timeline" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">🧱 時間軸</button>
                 <button onclick="setMobileTab('analytics')" data-mtab="analytics" class="py-1.5 text-[11px] font-extrabold rounded-lg transition cursor-pointer">📊 統計</button>
@@ -297,9 +365,27 @@
         </div>
     </header>
 
+    <!-- 受限嵌入環境（如 Google Sites 沙盒）提醒橫幅 -->
+    <div id="sandbox-warning-banner" class="hidden bg-amberx-light border-b-[1.5px] border-amberx-border">
+        <div class="layout-container max-w-[1460px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amberx-dark">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base shrink-0">⚠️</span>
+                <span id="sandbox-warning-text">偵測到目前處於受限嵌入框架（如 Google Sites），重新整理頁面可能會清空資料！請隨時按「💾 備份/還原」保存紀錄，或改用獨立靜態網址開啟。</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openBackupModal()" class="px-2.5 py-1 rounded-lg bg-amberx-dark text-white text-[11px] font-black hover:bg-amber-900 transition cursor-pointer">
+                    💾 立即備份／還原
+                </button>
+                <button onclick="dismissSandboxBanner()" class="px-2 py-1 rounded-lg hover:bg-amber-200 text-amberx-dark text-[11px] font-extrabold cursor-pointer">
+                    收起
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== 2. 主內容區（桌面雙欄 Bento：左 420px + 右彈性寬度） ==================== -->
-    <main class="flex-1 max-w-[1460px] w-full mx-auto px-3 sm:px-5 py-5">
-        <div class="flex flex-col lg:flex-row gap-5 items-start">
+    <main id="main-container" class="layout-container flex-1 max-w-[1460px] w-full mx-auto px-3 sm:px-5 py-5">
+        <div id="main-layout-row" class="flex flex-col lg:flex-row gap-5 items-start">
 
             <!-- 左欄 (420px)：核心計時區 -->
             <aside id="panel-console" class="w-full lg:w-[420px] lg:shrink-0 space-y-4">
@@ -529,7 +615,7 @@
             <!-- 右欄（彈性寬度）：三大分頁主工作區 -->
             <div class="flex-1 w-full min-w-0 space-y-4">
                 <!-- 桌面版三分頁列 -->
-                <div class="hidden lg:flex items-center justify-between gap-3 bento-card px-3 py-2">
+                <div id="desktop-nav-bar" class="hidden items-center justify-between gap-3 bento-card px-3 py-2">
                     <div class="flex items-center gap-1.5">
                         <button onclick="setMainTab('timeline')" data-maintab="timeline"
                             class="px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer">
@@ -589,7 +675,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-[11px] font-bold text-charcoal hidden sm:inline">點擊填色格編輯 · 點擊空檔格直接補記</span>
-                            <button onclick="openManualModal()" class="lg:hidden keycap-btn keycap-dark px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">
+                            <button id="timeline-mobile-add-btn" onclick="openManualModal()" class="hidden keycap-btn keycap-dark px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">
                                 ➕ 補記
                             </button>
                         </div>
@@ -618,8 +704,8 @@
                     </div>
 
                     <!-- 原生離線 SVG 專業圖表（每小時紅藍堆疊柱狀圖 + 紅藍環形圖） -->
-                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                        <div class="xl:col-span-7 bento-card p-4 sm:p-5 flex flex-col">
+                    <div id="analytics-charts-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                        <div id="analytics-chart-hourly" class="xl:col-span-7 bento-card p-4 sm:p-5 flex flex-col">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm font-black text-ink">📊 每小時動向堆疊柱狀圖（分鐘）</h3>
                                 <div class="flex items-center gap-2.5 text-[11px] font-extrabold">
@@ -630,7 +716,7 @@
                             <div id="hourly-svg-container" class="w-full overflow-x-auto"></div>
                         </div>
 
-                        <div class="xl:col-span-5 bento-card p-4 sm:p-5 flex flex-col">
+                        <div id="analytics-chart-donut" class="xl:col-span-5 bento-card p-4 sm:p-5 flex flex-col">
                             <h3 class="text-sm font-black text-ink mb-3">🍩 蛇王 vs 正經工作佔比</h3>
                             <div id="donut-svg-container" class="flex-1 flex flex-col items-center justify-center"></div>
                         </div>
@@ -903,7 +989,7 @@
                 <button onclick="closeModal('png-studio-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 overflow-y-auto flex-1 pr-1">
+            <div id="png-studio-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 overflow-y-auto flex-1 pr-1">
                 <div class="lg:col-span-5 space-y-4">
                     <div>
                         <label class="block text-xs font-extrabold text-charcoal mb-1">海報顯示目標名稱（可改花名 🤫）</label>
@@ -961,34 +1047,145 @@
         </div>
     </div>
 
+    <!-- ==================== 彈窗 8：💾 備份與還原（支援 Google Sites / 跨裝置轉移） ==================== -->
+    <div id="backup-modal" class="fixed inset-0 bg-ink/45 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4">
+        <div class="bento-card max-w-lg w-full p-5 max-h-[92vh] overflow-y-auto shadow-xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-line">
+                <div>
+                    <h3 class="text-base font-black text-ink">💾 資料備份與還原</h3>
+                    <p class="text-xs font-bold text-charcoal mt-0.5">適用 Google Sites 嵌入防遺失，以及手機與電腦間轉移記錄</p>
+                </div>
+                <button onclick="closeModal('backup-modal')" class="text-charcoal hover:text-ink text-2xl leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <!-- 當前儲存環境狀態 -->
+            <div id="backup-env-status" class="p-3 rounded-xl border text-xs font-extrabold leading-relaxed"></div>
+
+            <!-- 還原模式選擇 -->
+            <div class="bg-canvas border border-line rounded-xl p-3 space-y-1.5">
+                <div class="text-[11px] font-black text-ink">匯入／還原方式</div>
+                <div class="flex flex-wrap gap-3 text-xs font-extrabold text-charcoal">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="backup-import-mode" value="replace" checked class="accent-ink">
+                        <span>完全覆蓋還原（推薦）</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="backup-import-mode" value="merge" class="accent-ink">
+                        <span>合併記錄（保留現有＋補入新資料）</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 方式一：JSON 備份檔 -->
+            <div class="p-3.5 rounded-2xl bg-card border-[1.5px] border-line space-y-2.5">
+                <div class="text-xs font-black text-ink">📁 方式一：備份檔 (.json) 下載與匯入</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" onclick="exportBackupJsonFile()"
+                        class="keycap-btn keycap-dark py-2 px-3 rounded-xl bg-ink text-white text-xs font-black cursor-pointer">
+                        ⬇️ 下載備份檔 (.json)
+                    </button>
+                    <button type="button" onclick="document.getElementById('backup-file-input').click()"
+                        class="keycap-btn py-2 px-3 rounded-xl bg-canvas border-[1.5px] border-line text-ink hover:bg-amberx-light/70 text-xs font-black cursor-pointer">
+                        ⬆️ 選擇備份檔還原
+                    </button>
+                    <input type="file" id="backup-file-input" accept=".json,application/json" onchange="handleBackupFileImport(event)" class="hidden">
+                </div>
+            </div>
+
+            <!-- 方式二：極速文字備份碼（專治沙盒限制檔案下載） -->
+            <div class="p-3.5 rounded-2xl bg-card border-[1.5px] border-line space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-black text-ink">📋 方式二：極速備份碼（複製貼到備忘錄／WhatsApp）</span>
+                    <button type="button" onclick="refreshBackupCodeBox()" class="text-[11px] font-extrabold text-work hover:underline cursor-pointer">
+                        🔄 產生最新代碼
+                    </button>
+                </div>
+                <textarea id="backup-code-box" rows="4"
+                    placeholder="按「產生最新代碼」並複製保存；還原時將備份碼貼上此處，再按「從代碼還原」..."
+                    class="w-full bento-input p-2.5 text-[11px] font-mono leading-relaxed break-all"></textarea>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="copyBackupCode()"
+                        class="keycap-btn keycap-amber flex-1 py-2 px-3 rounded-xl bg-amberx-light border-[1.5px] border-amberx-border text-amberx-dark text-xs font-black cursor-pointer">
+                        📋 一鍵複製備份碼
+                    </button>
+                    <button type="button" onclick="restoreFromBackupCode()"
+                        class="keycap-btn keycap-work flex-1 py-2 px-3 rounded-xl bg-work text-white text-xs font-black cursor-pointer">
+                        📥 從代碼還原資料
+                    </button>
+                </div>
+            </div>
+
+            <!-- 方式三：Google Sheets 永久雲端自動同步（徹底解決 Google Sites 重整清空） -->
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border-[1.5px] border-emerald-300 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-black text-emerald-900">☁️ 方式三：Google Sheets 永久雲端同步（專治 Google Sites 重整清空）</span>
+                    <span id="cloud-modal-status" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">未設定</span>
+                </div>
+                <p class="text-[11px] font-bold text-emerald-900/80 leading-relaxed">
+                    連接你自己的免費 Google Sheet 後，每次記錄都會自動寫入雲端，Refresh Google Sites 或換手機開都會自動讀回全部資料。
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="url" id="cloud-sync-url-input"
+                        placeholder="貼上 Google Apps Script 網頁應用程式網址 (https://script.google.com/...)"
+                        class="flex-1 bento-input px-2.5 py-1.5 text-xs font-mono">
+                    <button type="button" onclick="saveCloudSyncUrlFromInput()"
+                        class="keycap-btn px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-black hover:bg-emerald-800 cursor-pointer shrink-0">
+                        🔗 連結並同步
+                    </button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="syncPullNow()"
+                        class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-[11px] font-extrabold hover:bg-emerald-100 cursor-pointer">
+                        ⬇️ 立即從雲端讀取
+                    </button>
+                    <button type="button" onclick="syncPushNow()"
+                        class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-[11px] font-extrabold hover:bg-emerald-100 cursor-pointer">
+                        ⬆️ 立即上傳到雲端
+                    </button>
+                    <button type="button" onclick="clearCloudSyncUrl()"
+                        class="px-2.5 py-1.5 rounded-lg text-charcoal hover:text-slack text-[11px] font-bold cursor-pointer ml-auto">
+                        清除連結
+                    </button>
+                </div>
+
+                <!-- 摺疊式 3 步設定教學 -->
+                <details class="bg-white/90 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-charcoal space-y-2">
+                    <summary class="font-black text-emerald-900 cursor-pointer select-none">📖 點擊查看 1 分鐘設定步驟（Google Sites 必看）</summary>
+                    <ol class="list-decimal pl-4 space-y-1 font-bold leading-relaxed pt-1">
+                        <li>開一張新的 <strong>Google Sheet</strong> → 頂部選單按 <strong>擴充功能 → Apps Script</strong>。</li>
+                        <li>清空編輯器，按下方按鈕複製程式碼並貼上，然後按右上角 <strong>部署 → 新增部署作業 → 網頁應用程式</strong>（執行身分選「我」，存取權選「所有人」），複製產生的網址。</li>
+                        <li><strong>Google Sites 關鍵一步：</strong>在 Google Sites 嵌入 HTML 時，順便把該網址填進程式碼內 <code class="px-1 py-0.5 bg-canvas rounded">const HARDCODED_CLOUD_SYNC_URL = '貼喺呢度';</code>，咁之後每次 Refresh 都會自動認得雲端網址並讀回資料！</li>
+                    </ol>
+                    <button type="button" onclick="copyAppsScriptCode()"
+                        class="keycap-btn w-full py-1.5 px-3 rounded-lg bg-emerald-700 text-white text-[11px] font-black cursor-pointer">
+                        📋 一鍵複製 Google Apps Script 程式碼
+                    </button>
+                </details>
+            </div>
+
+            <div id="backup-error-box" class="hidden p-3 rounded-xl bg-slack-light border-[1.5px] border-slack-border text-slack-dark text-xs font-extrabold leading-relaxed"></div>
+
+            <div class="flex justify-end pt-2 border-t border-line">
+                <button type="button" onclick="closeModal('backup-modal')" class="px-4 py-1.5 rounded-xl border border-line text-xs font-bold text-charcoal cursor-pointer">關閉</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== JavaScript 核心引擎 ==================== -->
     <script>
-        // ==================== 1. 常數、雙語意色與預設資料 ====================
-        const STORAGE_KEY = 'snake_radar_obs_v13';
+        // ==================== 1. 核心常數、雲端網址與預設動向（🐍 蛇王紅 vs 💼 正經藍） ====================
+        const STORAGE_KEY = 'snake_radar_obs_v14';
+        const CLOUD_URL_STORAGE_KEY = 'snake_radar_cloud_url_v1';
+        const WNAME_PREFIX = 'SNAKE_RADAR_WNAME::';
+
+        // ★ Google Sites 專用設定：
+        // 若你在 Google Sites 嵌入本網頁，請將 Google Apps Script 網頁應用程式網址貼在下方引號內，
+        // 這樣每次 Refresh Google Sites 都會自動從你的 Google Sheet 讀回所有資料，永不遺失！
+        const HARDCODED_CLOUD_SYNC_URL = '';
 
         const CAT_STYLE = {
-            slacking: {
-                key: 'slacking',
-                label: '🐍 蛇王',
-                shortLabel: '蛇王',
-                hex: '#E11D48',
-                lightHex: '#FFF1F2',
-                borderHex: '#FDA4AF',
-                darkHex: '#9F1239',
-                badgeBg: 'bg-slack text-white',
-                softBg: 'bg-slack-light text-slack-dark border-slack-border'
-            },
-            work: {
-                key: 'work',
-                label: '💼 正經工作',
-                shortLabel: '正經工作',
-                hex: '#2563EB',
-                lightHex: '#EFF6FF',
-                borderHex: '#93C5FD',
-                darkHex: '#1E40AF',
-                badgeBg: 'bg-work text-white',
-                softBg: 'bg-work-light text-work-dark border-work-border'
-            }
+            slacking: { label: '蛇王', emoji: '🐍', color: '#E11D48', light: '#FFF1F2', border: '#FDA4AF', dark: '#9F1239' },
+            work:     { label: '正經工作', emoji: '💼', color: '#2563EB', light: '#EFF6FF', border: '#93C5FD', dark: '#1E40AF' }
         };
 
         const DEFAULT_PRESETS = [
@@ -1007,6 +1204,8 @@
             { id: 'p_pantry',       emoji: '🫖', name: '茶水間摸魚',       desc: '行入茶水間斟水順便長駐打躉 Hea 一輪',         category: 'slacking' },
             { id: 'p_stocks',       emoji: '📈', name: '睇股票',           desc: '實時監察大市/研究財經走勢',                   category: 'slacking' },
             { id: 'p_missing',      emoji: '👻', name: '人間蒸發',         desc: '連人帶影神秘失蹤，完全搵唔到去咗邊',         category: 'slacking' },
+            { id: 'p_complain',     emoji: '😤', name: '發牢騷埋怨工作',   desc: '係咁呻老細、公司制度同工作量，負能量發電中', category: 'slacking' },
+            { id: 'p_mutter',       emoji: '💭', name: '自言自語',         desc: '對住個 Mon 或空氣碎碎念，自問自答唔知噏乜',   category: 'slacking' },
             // 💼 正經工作（鈷藍系，6 大實務分類）
             { id: 'p_doc',          emoji: '📄', name: '文書/檔案/Email',  desc: '處理文件、整表寫報告、覆 Email 與歸檔核對',   category: 'work' },
             { id: 'p_meeting',      emoji: '🤝', name: '開會/討論公事',    desc: '參加正式會議或與同事商討公務進度',           category: 'work' },
@@ -1026,6 +1225,40 @@
 
         const COLLEAGUE_AVATARS = ['🐍', '🕶️', '🕵️', '🦊', '🐱', '🐼', '🦝', '🦖'];
 
+        const APPS_SCRIPT_TEMPLATE = [
+            'function doGet() {',
+            '  var sheet = getOrCreateSheet_();',
+            '  var lastRow = sheet.getLastRow();',
+            '  var raw = "";',
+            '  if (lastRow >= 1) {',
+            '    var vals = sheet.getRange(1, 1, lastRow, 1).getValues();',
+            '    for (var i = 0; i < vals.length; i++) raw += String(vals[i][0] || "");',
+            '  }',
+            '  return ContentService.createTextOutput(raw || JSON.stringify({ empty: true }))',
+            '    .setMimeType(ContentService.MimeType.JSON);',
+            '}',
+            '',
+            'function doPost(e) {',
+            '  var sheet = getOrCreateSheet_();',
+            '  var body = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";',
+            '  var chunkSize = 45000;',
+            '  var rows = [];',
+            '  for (var i = 0; i < body.length; i += chunkSize) {',
+            '    rows.push([body.slice(i, i + chunkSize)]);',
+            '  }',
+            '  sheet.clearContents();',
+            '  if (rows.length > 0) sheet.getRange(1, 1, rows.length, 1).setValues(rows);',
+            '  sheet.getRange(1, 2).setValue("Updated: " + new Date().toISOString());',
+            '  return ContentService.createTextOutput(JSON.stringify({ ok: true, savedAt: new Date().toISOString() }))',
+            '    .setMimeType(ContentService.MimeType.JSON);',
+            '}',
+            '',
+            'function getOrCreateSheet_() {',
+            '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+            '  return ss.getSheetByName("SnakeRadarDB") || ss.insertSheet("SnakeRadarDB");',
+            '}'
+        ].join('\n');
+
         // ==================== 2. 應用程式狀態與工具函式 ====================
         let state = {
             colleagues: [
@@ -1039,6 +1272,7 @@
             records: [],
             activeTimers: {},
             ui: {
+                viewMode: 'auto',
                 mainTab: 'timeline',
                 mobileTab: 'console',
                 timelineFilter: 'all',
@@ -1049,6 +1283,13 @@
                 pngTheme: 'headline'
             }
         };
+
+        let isRestrictedEmbed = false;
+        let storageWritable = true;
+        let hasUnsavedChanges = false;
+        let runtimeCloudUrl = '';
+        let cloudSyncTimer = null;
+        let cloudSyncState = 'idle'; // idle | syncing | synced | error
 
         function getTodayStr() {
             const d = new Date();
@@ -1205,60 +1446,609 @@
             }, 2800);
         }
 
-        // ==================== 3. LocalStorage 讀寫與舊版遷移 ====================
-        function saveState() {
+        // ==================== 3. 多重暫存、沙盒偵測、Google Sheets 雲端同步與備份還原 ====================
+        function getCloudSyncUrl() {
+            if (runtimeCloudUrl && runtimeCloudUrl.trim()) return runtimeCloudUrl.trim();
+            if (HARDCODED_CLOUD_SYNC_URL && HARDCODED_CLOUD_SYNC_URL.trim()) return HARDCODED_CLOUD_SYNC_URL.trim();
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                const stored = localStorage.getItem(CLOUD_URL_STORAGE_KEY);
+                if (stored && stored.trim()) return stored.trim();
+            } catch (e) {}
+            return '';
+        }
+
+        function updateCloudStatusUI() {
+            const url = getCloudSyncUrl();
+            const headerBadge = document.getElementById('cloud-sync-badge');
+            const modalStatus = document.getElementById('cloud-modal-status');
+            if (headerBadge) {
+                if (url) {
+                    headerBadge.classList.remove('hidden');
+                    if (cloudSyncState === 'syncing') {
+                        headerBadge.textContent = '☁️ 同步中';
+                        headerBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amberx text-white';
+                    } else if (cloudSyncState === 'error') {
+                        headerBadge.textContent = '☁️ 失敗';
+                        headerBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slack text-white';
+                    } else {
+                        headerBadge.textContent = '☁️ 已連結';
+                        headerBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white';
+                    }
+                } else {
+                    headerBadge.classList.add('hidden');
+                }
+            }
+            if (modalStatus) {
+                if (!url) {
+                    modalStatus.textContent = '未設定';
+                    modalStatus.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-stone-200 text-stone-700';
+                } else if (cloudSyncState === 'syncing') {
+                    modalStatus.textContent = '同步中...';
+                    modalStatus.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amberx-light text-amberx-dark';
+                } else if (cloudSyncState === 'error') {
+                    modalStatus.textContent = '連線失敗';
+                    modalStatus.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-slack text-white';
+                } else {
+                    modalStatus.textContent = '已連結 Google Sheet';
+                    modalStatus.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+                }
+            }
+        }
+
+        function detectStorageEnvironment() {
+            let canUseLocal = false;
+            try {
+                const testKey = '__snake_storage_test__';
+                localStorage.setItem(testKey, '1');
+                canUseLocal = localStorage.getItem(testKey) === '1';
+                localStorage.removeItem(testKey);
             } catch (e) {
-                console.warn('無法儲存至 LocalStorage:', e);
+                canUseLocal = false;
+            }
+            storageWritable = canUseLocal;
+
+            let inIframe = false;
+            try {
+                inIframe = window.self !== window.top;
+            } catch (e) {
+                inIframe = true;
+            }
+
+            const host = String(window.location.hostname || '').toLowerCase();
+            const ref = String(document.referrer || '').toLowerCase();
+            const isGoogleSitesEmbed =
+                host.includes('googleusercontent.com') ||
+                host.includes('sites.google.com') ||
+                ref.includes('sites.google.com') ||
+                window.location.origin === 'null';
+
+            isRestrictedEmbed = !canUseLocal || isGoogleSitesEmbed || inIframe;
+
+            const hasCloud = !!getCloudSyncUrl();
+            if (isRestrictedEmbed && !hasCloud) {
+                const banner = document.getElementById('sandbox-warning-banner');
+                const textEl = document.getElementById('sandbox-warning-text');
+                if (banner && textEl) {
+                    if (isGoogleSitesEmbed) {
+                        textEl.textContent = '偵測到正於 Google Sites 嵌入框架內執行，重新整理頁面會被沙盒清空資料！請點「💾 備份/同步」連接 Google Sheets 永久同步，或改用免費獨立靜態網址上架。';
+                    } else if (!canUseLocal) {
+                        textEl.textContent = '目前瀏覽器環境已封鎖本地暫存，重新整理會遺失資料！請使用「💾 備份/同步」連接雲端或手動備份。';
+                    }
+                    banner.classList.remove('hidden');
+                }
+            }
+            updateCloudStatusUI();
+        }
+
+        function dismissSandboxBanner() {
+            document.getElementById('sandbox-warning-banner')?.classList.add('hidden');
+        }
+
+        function markBackupUnsaved() {
+            hasUnsavedChanges = true;
+            if (isRestrictedEmbed && !getCloudSyncUrl()) {
+                document.getElementById('backup-unsaved-dot')?.classList.remove('hidden');
+            }
+        }
+
+        function markBackupSynced() {
+            hasUnsavedChanges = false;
+            document.getElementById('backup-unsaved-dot')?.classList.add('hidden');
+        }
+
+        // IndexedDB 備援（部分瀏覽器即使限制 Cookie 仍可能保留 IndexedDB）
+        function idbSaveState(serialized) {
+            try {
+                if (!window.indexedDB) return;
+                const req = indexedDB.open('SnakeRadarLocalDB', 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+                };
+                req.onsuccess = () => {
+                    try {
+                        const db = req.result;
+                        const tx = db.transaction('kv', 'readwrite');
+                        tx.objectStore('kv').put(serialized, STORAGE_KEY);
+                    } catch (e) {}
+                };
+            } catch (e) {}
+        }
+
+        function idbLoadState() {
+            return new Promise((resolve) => {
+                try {
+                    if (!window.indexedDB) return resolve(null);
+                    const req = indexedDB.open('SnakeRadarLocalDB', 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+                    };
+                    req.onsuccess = () => {
+                        try {
+                            const db = req.result;
+                            const tx = db.transaction('kv', 'readonly');
+                            const getReq = tx.objectStore('kv').get(STORAGE_KEY);
+                            getReq.onsuccess = () => resolve(getReq.result || null);
+                            getReq.onerror = () => resolve(null);
+                        } catch (e) { resolve(null); }
+                    };
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        function applyParsedStateObject(parsed, isCurrentVersion = true) {
+            if (!parsed || typeof parsed !== 'object') return false;
+            const src = (parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+            if (Array.isArray(src.colleagues) && src.colleagues.length > 0) {
+                state.colleagues = src.colleagues;
+            }
+            if (src.activeColleagueId && state.colleagues.some(c => c.id === src.activeColleagueId)) {
+                state.activeColleagueId = src.activeColleagueId;
+            } else {
+                state.activeColleagueId = state.colleagues[0].id;
+            }
+            if (src.selectedDate) state.selectedDate = src.selectedDate;
+            if (src.workHours) {
+                state.workHours = { ...DEFAULT_WORK_HOURS, ...src.workHours };
+            }
+            if (isCurrentVersion && Array.isArray(src.presets) && src.presets.length > 0) {
+                state.presets = src.presets.map(p => ({ ...p, category: getCat(p.category) }));
+            } else {
+                state.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
+            }
+            if (Array.isArray(src.records)) {
+                state.records = src.records.map(r => ({
+                    ...r,
+                    category: getCat(r.category)
+                }));
+            }
+            if (src.activeTimers && typeof src.activeTimers === 'object') {
+                state.activeTimers = src.activeTimers;
+            }
+            if (src.ui && typeof src.ui === 'object') {
+                state.ui = { ...state.ui, ...src.ui };
+            }
+            return true;
+        }
+
+        function saveState(opts = {}) {
+            const serialized = JSON.stringify(state);
+            try {
+                localStorage.setItem(STORAGE_KEY, serialized);
+            } catch (e) {}
+            try {
+                sessionStorage.setItem(STORAGE_KEY, serialized);
+            } catch (e) {}
+            try {
+                window.name = WNAME_PREFIX + serialized;
+            } catch (e) {}
+            idbSaveState(serialized);
+            markBackupUnsaved();
+
+            if (!opts.skipCloud && getCloudSyncUrl()) {
+                scheduleCloudPush();
             }
         }
 
         function loadState() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                const legacyRaw = !raw ? (
-                    localStorage.getItem('snake_radar_obs_v12') ||
-                    localStorage.getItem('snake_radar_obs_v11') ||
-                    localStorage.getItem('snake_radar_obs_v10')
-                ) : null;
-                if (raw || legacyRaw) {
-                    const parsed = JSON.parse(raw || legacyRaw);
-                    if (Array.isArray(parsed.colleagues) && parsed.colleagues.length > 0) {
-                        state.colleagues = parsed.colleagues;
+                let raw = null;
+                let v13Raw = null;
+                let legacyRaw = null;
+                try {
+                    raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        v13Raw = localStorage.getItem('snake_radar_obs_v13') || sessionStorage.getItem('snake_radar_obs_v13');
+                        if (!v13Raw) {
+                            legacyRaw =
+                                localStorage.getItem('snake_radar_obs_v12') ||
+                                localStorage.getItem('snake_radar_obs_v11') ||
+                                localStorage.getItem('snake_radar_obs_v10');
+                        }
                     }
-                    if (parsed.activeColleagueId && state.colleagues.some(c => c.id === parsed.activeColleagueId)) {
-                        state.activeColleagueId = parsed.activeColleagueId;
-                    } else {
-                        state.activeColleagueId = state.colleagues[0].id;
+                } catch (e) {
+                    raw = null;
+                }
+                if (!raw && !v13Raw && !legacyRaw) {
+                    try {
+                        if (typeof window.name === 'string' && window.name.startsWith(WNAME_PREFIX)) {
+                            raw = window.name.slice(WNAME_PREFIX.length);
+                        }
+                    } catch (e) {}
+                }
+                if (raw || v13Raw || legacyRaw) {
+                    const parsed = JSON.parse(raw || v13Raw || legacyRaw);
+                    applyParsedStateObject(parsed, !!(raw || v13Raw));
+                    if (v13Raw) {
+                        // 從 v13 升級時保留自訂預設，並自動補入新增的蛇王預設項目
+                        const newAdditions = DEFAULT_PRESETS.filter(p => p.id === 'p_complain' || p.id === 'p_mutter');
+                        for (const item of newAdditions) {
+                            if (!state.presets.some(p => p.id === item.id || p.name === item.name)) {
+                                const firstWorkIdx = state.presets.findIndex(p => getCat(p.category) === 'work');
+                                if (firstWorkIdx >= 0) {
+                                    state.presets.splice(firstWorkIdx, 0, { ...item });
+                                } else {
+                                    state.presets.push({ ...item });
+                                }
+                            }
+                        }
                     }
-                    if (parsed.selectedDate) state.selectedDate = parsed.selectedDate;
-                    if (parsed.workHours) {
-                        state.workHours = { ...DEFAULT_WORK_HOURS, ...parsed.workHours };
-                    }
-                    // 僅使用當前版本 preset；若為舊版遷移則自動載入最新 20 項預設
-                    if (raw && Array.isArray(parsed.presets) && parsed.presets.length > 0) {
-                        state.presets = parsed.presets.map(p => ({ ...p, category: getCat(p.category) }));
-                    } else {
-                        state.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
-                    }
-                    if (Array.isArray(parsed.records)) {
-                        state.records = parsed.records.map(r => ({
-                            ...r,
-                            category: getCat(r.category)
-                        }));
-                    }
-                    if (parsed.activeTimers && typeof parsed.activeTimers === 'object') {
-                        state.activeTimers = parsed.activeTimers;
-                    }
-                    if (parsed.ui && typeof parsed.ui === 'object') {
-                        state.ui = { ...state.ui, ...parsed.ui };
-                    }
-                    if (legacyRaw) saveState();
+                    if (v13Raw || legacyRaw) saveState({ skipCloud: true });
+                    markBackupSynced();
+                    return true;
                 }
             } catch (e) {
-                console.warn('讀取舊記錄失敗，使用預設狀態:', e);
+                console.warn('讀取本地暫存失敗，使用預設狀態:', e);
             }
+            markBackupSynced();
+            return false;
+        }
+
+        function scheduleCloudPush() {
+            if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+            cloudSyncState = 'syncing';
+            updateCloudStatusUI();
+            cloudSyncTimer = setTimeout(() => {
+                pushToCloud(true);
+            }, 1000);
+        }
+
+        async function pushToCloud(silent = false) {
+            const url = getCloudSyncUrl();
+            if (!url) {
+                if (!silent) showToast('請先設定 Google Apps Script 同步網址', 'error');
+                return false;
+            }
+            cloudSyncState = 'syncing';
+            updateCloudStatusUI();
+            try {
+                const payload = buildBackupPayload();
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                cloudSyncState = 'synced';
+                markBackupSynced();
+                updateCloudStatusUI();
+                if (!silent) showToast('☁️ 已成功上傳同步至 Google Sheet！', 'success');
+                return true;
+            } catch (err) {
+                console.warn('雲端上傳失敗:', err);
+                cloudSyncState = 'error';
+                updateCloudStatusUI();
+                if (!silent) showToast(`☁️ 雲端上傳失敗：${err.message || '請檢查部署權限是否設為「所有人」'}`, 'error');
+                return false;
+            }
+        }
+
+        async function pullFromCloud(silent = false) {
+            const url = getCloudSyncUrl();
+            if (!url) {
+                if (!silent) showToast('請先設定 Google Apps Script 同步網址', 'error');
+                return false;
+            }
+            cloudSyncState = 'syncing';
+            updateCloudStatusUI();
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}_t=${Date.now()}`, { method: 'GET' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const parsed = await res.json();
+                if (parsed && parsed.empty) {
+                    cloudSyncState = 'synced';
+                    updateCloudStatusUI();
+                    if (!silent) showToast('☁️ 雲端目前為空白，之後記錄將自動寫入 Google Sheet', 'info');
+                    return true;
+                }
+                applyParsedStateObject(parsed, true);
+                saveState({ skipCloud: true });
+                markBackupSynced();
+                cloudSyncState = 'synced';
+                updateCloudStatusUI();
+                dismissSandboxBanner();
+                renderAll();
+                if (!silent) showToast(`☁️ 已從 Google Sheet 讀回 ${state.records.length} 筆記錄！`, 'success');
+                return true;
+            } catch (err) {
+                console.warn('雲端讀取失敗:', err);
+                cloudSyncState = 'error';
+                updateCloudStatusUI();
+                if (!silent) showToast(`☁️ 雲端讀取失敗：${err.message || '請確認網址與部署權限'}`, 'error');
+                return false;
+            }
+        }
+
+        async function saveCloudSyncUrlFromInput() {
+            const input = document.getElementById('cloud-sync-url-input');
+            const url = (input?.value || '').trim();
+            if (!url || !/^https?:\/\//i.test(url)) {
+                showToast('請貼上有效的 https://script.google.com/... 網址', 'error');
+                return;
+            }
+            runtimeCloudUrl = url;
+            try { localStorage.setItem(CLOUD_URL_STORAGE_KEY, url); } catch (e) {}
+            updateCloudStatusUI();
+            // 若目前沒有本地記錄則先拉取雲端，否則先嘗試拉取並在雲端空白時上傳
+            if (state.records.length === 0) {
+                await pullFromCloud(false);
+            } else {
+                const ok = await pushToCloud(false);
+                if (ok) dismissSandboxBanner();
+            }
+        }
+
+        function syncPullNow() {
+            pullFromCloud(false);
+        }
+
+        function syncPushNow() {
+            pushToCloud(false);
+        }
+
+        function clearCloudSyncUrl() {
+            runtimeCloudUrl = '';
+            try { localStorage.removeItem(CLOUD_URL_STORAGE_KEY); } catch (e) {}
+            const input = document.getElementById('cloud-sync-url-input');
+            if (input) input.value = HARDCODED_CLOUD_SYNC_URL || '';
+            cloudSyncState = 'idle';
+            updateCloudStatusUI();
+            showToast('已清除暫存的雲端連結設定', 'info');
+        }
+
+        function copyAppsScriptCode() {
+            const ta = document.createElement('textarea');
+            ta.value = APPS_SCRIPT_TEMPLATE;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            ta.remove();
+            if (ok) {
+                showToast('📋 已複製 Google Apps Script 程式碼！貼入 Apps Script 即可部署', 'success');
+            } else {
+                showToast('複製失敗，請重試', 'error');
+            }
+        }
+
+        function buildBackupPayload() {
+            return {
+                app: 'snake_radar_obs',
+                version: 14,
+                exportedAt: new Date().toISOString(),
+                data: {
+                    colleagues: state.colleagues,
+                    activeColleagueId: state.activeColleagueId,
+                    selectedDate: state.selectedDate,
+                    workHours: state.workHours,
+                    presets: state.presets,
+                    records: state.records,
+                    activeTimers: state.activeTimers
+                }
+            };
+        }
+
+        function encodeBackupCode(payload) {
+            const json = JSON.stringify(payload);
+            const bytes = new TextEncoder().encode(json);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return 'SNAKE_BK1:' + btoa(bin);
+        }
+
+        function decodeBackupCode(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text) throw new Error('請先貼上備份代碼或 JSON 內容');
+            if (text.startsWith('SNAKE_BK1:')) {
+                const b64 = text.slice('SNAKE_BK1:'.length).replace(/\s+/g, '');
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const json = new TextDecoder().decode(bytes);
+                return JSON.parse(json);
+            }
+            return JSON.parse(text);
+        }
+
+        function openBackupModal() {
+            const envEl = document.getElementById('backup-env-status');
+            const cloudUrl = getCloudSyncUrl();
+            if (envEl) {
+                if (cloudUrl) {
+                    envEl.className = 'p-3 rounded-xl border-[1.5px] border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-extrabold leading-relaxed';
+                    envEl.textContent = `☁️ 已連接 Google Sheet 雲端自動同步（目前共有 ${state.colleagues.length} 位同事、${state.records.length} 筆動向記錄）。`;
+                } else if (isRestrictedEmbed) {
+                    envEl.className = 'p-3 rounded-xl border-[1.5px] border-amberx-border bg-amberx-light text-amberx-dark text-xs font-extrabold leading-relaxed';
+                    envEl.textContent = '⚠️ 目前偵測為受限嵌入框架（例如 Google Sites），重新整理頁面時瀏覽器暫存會被重置。建議使用下方「方式三：Google Sheets 雲端同步」或離開前先複製備份碼保存！';
+                } else {
+                    envEl.className = 'p-3 rounded-xl border-[1.5px] border-work-border bg-work-light text-work-dark text-xs font-extrabold leading-relaxed';
+                    envEl.textContent = `✅ 瀏覽器本地暫存運作正常（目前共有 ${state.colleagues.length} 位同事、${state.records.length} 筆動向記錄）。你亦可隨時備份或連接雲端同步。`;
+                }
+            }
+            const urlInput = document.getElementById('cloud-sync-url-input');
+            if (urlInput) urlInput.value = cloudUrl;
+            updateCloudStatusUI();
+            document.getElementById('backup-error-box')?.classList.add('hidden');
+            refreshBackupCodeBox();
+            openModal('backup-modal');
+        }
+
+        function refreshBackupCodeBox() {
+            const box = document.getElementById('backup-code-box');
+            if (!box) return;
+            try {
+                box.value = encodeBackupCode(buildBackupPayload());
+            } catch (e) {
+                box.value = JSON.stringify(buildBackupPayload());
+            }
+        }
+
+        function copyBackupCode() {
+            const box = document.getElementById('backup-code-box');
+            if (!box) return;
+            refreshBackupCodeBox();
+            box.focus();
+            box.select();
+            box.setSelectionRange(0, box.value.length);
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (e) {
+                copied = false;
+            }
+            if (copied) {
+                markBackupSynced();
+                showToast('📋 已複製完整備份碼！請貼到備忘錄、WhatsApp 或 Google Keep 保存', 'success');
+            } else {
+                showToast('請手動全選上方備份碼並按複製 (Ctrl+C / Cmd+C)', 'info');
+            }
+        }
+
+        function exportBackupJsonFile() {
+            try {
+                const payload = buildBackupPayload();
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `蛇仔動向觀察局_備份_${getTodayStr()}.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+                markBackupSynced();
+                showToast('💾 已下載完整備份檔 (.json)！', 'success');
+            } catch (e) {
+                showToast('此嵌入環境限制下載檔案，請改用下方「一鍵複製備份碼」', 'error');
+            }
+        }
+
+        function handleBackupFileImport(e) {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = decodeBackupCode(reader.result);
+                    const mode = document.querySelector('input[name="backup-import-mode"]:checked')?.value || 'replace';
+                    applyImportedBackup(parsed, mode);
+                } catch (err) {
+                    const errBox = document.getElementById('backup-error-box');
+                    if (errBox) {
+                        errBox.textContent = `⚠️ 備份檔解析失敗：${err.message || '檔案格式不正確'}`;
+                        errBox.classList.remove('hidden');
+                    }
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function restoreFromBackupCode() {
+            const errBox = document.getElementById('backup-error-box');
+            errBox?.classList.add('hidden');
+            try {
+                const raw = document.getElementById('backup-code-box')?.value || '';
+                const parsed = decodeBackupCode(raw);
+                const mode = document.querySelector('input[name="backup-import-mode"]:checked')?.value || 'replace';
+                applyImportedBackup(parsed, mode);
+            } catch (err) {
+                if (errBox) {
+                    errBox.textContent = `⚠️ 備份碼格式無效：${err.message || '請確認有完整貼上備份碼'}`;
+                    errBox.classList.remove('hidden');
+                }
+            }
+        }
+
+        function applyImportedBackup(parsed, mode = 'replace') {
+            const data = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            if (!data || (!Array.isArray(data.records) && !Array.isArray(data.colleagues))) {
+                throw new Error('找不到有效的同事或動向記錄資料');
+            }
+
+            if (mode === 'replace') {
+                applyParsedStateObject(data, true);
+                saveState();
+                markBackupSynced();
+                closeModal('backup-modal');
+                renderAll();
+                showToast(`✅ 已完全還原備份（${state.colleagues.length} 位同事 · ${state.records.length} 筆記錄）`, 'success');
+                return;
+            }
+
+            const colIdMap = {};
+            if (Array.isArray(data.colleagues)) {
+                for (const c of data.colleagues) {
+                    const existing = state.colleagues.find(x => x.id === c.id || x.name === c.name);
+                    if (existing) {
+                        colIdMap[c.id] = existing.id;
+                    } else {
+                        const newId = c.id || uid('col');
+                        state.colleagues.push({ id: newId, name: c.name || '未命名同事', avatar: c.avatar || '🐍' });
+                        colIdMap[c.id] = newId;
+                    }
+                }
+            }
+            if (Array.isArray(data.presets)) {
+                for (const p of data.presets) {
+                    if (p?.name && !state.presets.some(x => x.name === p.name)) {
+                        state.presets.push({ ...p, id: p.id || uid('p'), category: getCat(p.category) });
+                    }
+                }
+            }
+            let addedCount = 0;
+            let skippedCount = 0;
+            if (Array.isArray(data.records)) {
+                for (const r of data.records) {
+                    const mappedColId = colIdMap[r.colleagueId] || state.colleagues[0].id;
+                    const sSec = timeToSec(r.startTime);
+                    const eSec = timeToSec(r.endTime);
+                    if (eSec <= sSec || checkTimeOverlap(mappedColId, r.date, sSec, eSec)) {
+                        skippedCount++;
+                        continue;
+                    }
+                    state.records.push({
+                        id: uid('rec'),
+                        colleagueId: mappedColId,
+                        date: r.date,
+                        startTime: r.startTime,
+                        endTime: r.endTime,
+                        name: r.name,
+                        desc: r.desc || '',
+                        category: getCat(r.category)
+                    });
+                    addedCount++;
+                }
+            }
+
+            saveState();
+            markBackupSynced();
+            closeModal('backup-modal');
+            renderAll();
+            showToast(`✅ 合併完成：新增 ${addedCount} 筆記錄${skippedCount ? `（略過 ${skippedCount} 筆重複或重疊時段）` : ''}`, 'success');
         }
 
         // ==================== 4. 嚴格時段不重疊驗證 ====================
@@ -1881,7 +2671,7 @@
             saveState();
             renderPresetsManageList();
             renderAll();
-            showToast('🔄 已恢復全部 20 項內置預設動向', 'success');
+            showToast(`🔄 已恢復全部 ${DEFAULT_PRESETS.length} 項內置預設動向`, 'success');
         }
 
         // ==================== 9. 統計計算引擎 ====================
@@ -1993,6 +2783,25 @@
         }
 
         // ==================== 10. UI 分頁與總渲染引擎 ====================
+        function getEffectiveViewMode() {
+            if (state.ui.viewMode === 'mobile' || state.ui.viewMode === 'desktop') {
+                return state.ui.viewMode;
+            }
+            return window.innerWidth >= 1024 ? 'desktop' : 'mobile';
+        }
+
+        function setViewMode(mode) {
+            state.ui.viewMode = mode === 'mobile' ? 'mobile' : 'desktop';
+            saveState();
+            renderTabsVisibility();
+            showToast(
+                state.ui.viewMode === 'mobile'
+                    ? '📱 已切換至手機版（單欄分頁模式）'
+                    : '💻 已切換至電腦版（雙欄並排模式）',
+                'info'
+            );
+        }
+
         function setMainTab(tab) {
             state.ui.mainTab = tab;
             saveState();
@@ -2031,9 +2840,24 @@
         }
 
         function renderTabsVisibility() {
-            const isDesktop = window.innerWidth >= 1024;
+            const effectiveMode = getEffectiveViewMode();
+            const isDesktop = effectiveMode === 'desktop';
             const mainTab = state.ui.mainTab || 'timeline';
             const mobileTab = state.ui.mobileTab || 'console';
+
+            document.body.classList.toggle('mode-desktop', isDesktop);
+            document.body.classList.toggle('mode-mobile', !isDesktop);
+
+            const mobileNavBar = document.getElementById('mobile-nav-bar');
+            const desktopNavBar = document.getElementById('desktop-nav-bar');
+            const timelineMobileAddBtn = document.getElementById('timeline-mobile-add-btn');
+
+            if (mobileNavBar) mobileNavBar.classList.toggle('hidden', isDesktop);
+            if (desktopNavBar) {
+                desktopNavBar.classList.toggle('hidden', !isDesktop);
+                desktopNavBar.classList.toggle('flex', isDesktop);
+            }
+            if (timelineMobileAddBtn) timelineMobileAddBtn.classList.toggle('hidden', isDesktop);
 
             const consoleEl = document.getElementById('panel-console');
             const tabTimeline = document.getElementById('tab-timeline');
@@ -2051,6 +2875,13 @@
                 tabAnalytics.classList.toggle('hidden', mobileTab !== 'analytics');
                 tabCompare.classList.toggle('hidden', mobileTab !== 'compare');
             }
+
+            document.querySelectorAll('[data-vmode]').forEach(btn => {
+                const active = btn.getAttribute('data-vmode') === effectiveMode;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-black bg-ink text-white shadow-sm transition cursor-pointer flex items-center gap-1'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-charcoal hover:text-ink hover:bg-card transition cursor-pointer flex items-center gap-1';
+            });
 
             document.querySelectorAll('[data-maintab]').forEach(btn => {
                 const active = btn.getAttribute('data-maintab') === mainTab;
@@ -2812,6 +3643,7 @@
                 { s: '10:15:00', e: '10:42:00', name: '去咗廁所',        cat: 'slacking', desc: '帶齊電話同充電寶入廁所長期作戰 27 分鐘' },
                 { s: '10:45:00', e: '11:30:00', name: '開會/討論公事',   cat: 'work',     desc: '參與部門每週例會匯報進度' },
                 { s: '11:35:00', e: '11:55:00', name: '上網周遊列國',    cat: 'slacking', desc: '開十幾個分頁睇機票酒店同八卦新聞，神遊全世界' },
+                { s: '12:00:00', e: '12:18:00', name: '發牢騷埋怨工作',  cat: 'slacking', desc: '邊歎冷氣邊呻老細改需求同工作量太多，負能量爆發' },
                 { s: '12:40:00', e: '13:00:00', name: '偷步開餐食飯',    cat: 'slacking', desc: '未到鐘率先偷步開餐食飯慢慢歎' },
                 { s: '14:05:00', e: '14:40:00', name: '在打機',          cat: 'slacking', desc: '飯後躲在角落瘋狂打手機遊戲衝排名' },
                 { s: '14:45:00', e: '15:25:00', name: '文書/檔案/Email', cat: 'work',     desc: '趕起老細下午要睇的簡報檔案' },
@@ -2823,6 +3655,7 @@
             const demo2 = [
                 { s: '09:05:00', e: '10:30:00', name: '文書/檔案/Email', cat: 'work',     desc: '專心處理客戶報價單與電郵跟進' },
                 { s: '10:30:00', e: '10:45:00', name: '茶水間摸魚',      cat: 'slacking', desc: '斟水順便食件餅傾咗陣閒計' },
+                { s: '10:45:00', e: '10:55:00', name: '自言自語',        cat: 'slacking', desc: '返到埋位對住個 Mon 碎碎念自問自答咗十分鐘' },
                 { s: '11:00:00', e: '12:15:00', name: '外出公幹/視察',   cat: 'work',     desc: '落區實地視察及交收文件' },
                 { s: '13:45:00', e: '14:15:00', name: '睇緊劇',          cat: 'slacking', desc: '戴住耳機縮細視窗偷雞煲多半集劇' },
                 { s: '14:30:00', e: '15:40:00', name: '文書/檔案/Email', cat: 'work',     desc: '整理視察報告、覆 Email 與歸檔' },
@@ -3513,11 +4346,35 @@
 
         window.addEventListener('resize', renderTabsVisibility);
 
-        window.addEventListener('DOMContentLoaded', () => {
-            loadState();
+        window.addEventListener('beforeunload', (e) => {
+            if (isRestrictedEmbed && !getCloudSyncUrl() && hasUnsavedChanges && (state.records.length > 0 || Object.keys(state.activeTimers).length > 0)) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            detectStorageEnvironment();
+            const loadedSync = loadState();
             renderAll();
             updateLiveClocks();
             setInterval(updateLiveClocks, 1000);
+
+            // 若同步本地暫存為空，嘗試從 IndexedDB 還原
+            if (!loadedSync) {
+                const idbRaw = await idbLoadState();
+                if (idbRaw) {
+                    try {
+                        applyParsedStateObject(JSON.parse(idbRaw), true);
+                        renderAll();
+                    } catch (e) {}
+                }
+            }
+
+            // 若已設定 Google Sheets 雲端網址，自動讀回雲端最新資料
+            if (getCloudSyncUrl()) {
+                await pullFromCloud(true);
+            }
         });
     </script>
 </body>
